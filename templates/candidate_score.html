@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-hero py-5">
+    <div class="container pt-5 mt-4">
+        <!-- Header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3 mb-4 animate-fade-up">
+            <div>
+                <span class="section-label">Machine Learning Engine</span>
+                <h1 class="page-title mb-1 text-gradient">Hiring Score & Prediction</h1>
+                <p class="page-desc mb-2">
+                    Scikit-Learn Predictive Model for: <strong>{{ resume.file_name }}</strong>
+                </p>
+                <div class="d-flex align-items-center gap-2 mt-2">
+                    <span class="badge bg-{{ prediction.verdict_class }}-soft text-{{ prediction.verdict_class }} border border-{{ prediction.verdict_class }}-subtle px-3 py-1">
+                        <i class="fa-solid fa-id-badge me-1"></i>Verdict: {{ prediction.verdict }}
+                    </span>
+                    <span class="badge bg-secondary-soft text-white border border-secondary-subtle px-3 py-1">
+                        <i class="fa-solid fa-clock me-1"></i>Predicted Live
+                    </span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('parser.predict_score', resume_id=resume.id) }}" class="btn btn-outline-light">
+                    <i class="fa-solid fa-rotate me-2"></i>Re-run Prediction
+                </a>
+                <a href="{{ url_for('parser.resume_preview', resume_id=resume.id) }}" class="btn btn-outline-secondary">
+                    <i class="fa-solid fa-arrow-left me-2"></i>Resume Preview
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-4 animate-fade-up delay-1">
+            <!-- Left Column: Circular ML Score & Verdict -->
+            <div class="col-lg-4">
+                <div class="d-flex flex-column gap-4">
+                    <!-- ML Score Circle Card -->
+                    <div class="card card-glass border-0 text-center overflow-hidden relative">
+                        <div class="profile-card-glow" style="background: var(--color-{{ prediction.verdict_class }});"></div>
+                        <div class="card-body p-4 position-relative z-index-1">
+                            <span class="text-muted-small uppercase tracking-wider d-block mb-3">Overall ML Score</span>
+                            
+                            <!-- Circular Progress Indicator -->
+                            <div class="ats-circle-wrapper mx-auto mb-4">
+                                <div class="ats-circle" style="background: conic-gradient(var(--color-{{ prediction.verdict_class }}) {{ prediction.ml_score }}%, rgba(255, 255, 255, 0.05) 0%);">
+                                    <div class="ats-circle-inner bg-elevated">
+                                        <span class="ats-score-num text-gradient">{{ prediction.ml_score }}</span>
+                                        <span class="ats-score-denom">/ 100</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <h3 class="h4 text-white font-weight-bold mb-1">{{ prediction.verdict }}</h3>
+                            <p class="text-muted small mb-0 px-2">Weighted combination of ML hiring probability and ATS layout standards.</p>
+                        </div>
+                    </div>
+
+                    <!-- Hiring Probability & Confidence Metrics -->
+                    <div class="card card-glass border-0">
+                        <div class="card-body p-4">
+                            <!-- Hiring Probability -->
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="text-muted small text-uppercase tracking-wider">Hiring Probability</span>
+                                    <span class="text-white font-weight-bold" style="font-size: 1.2rem;">{{ prediction.hiring_probability }}%</span>
+                                </div>
+                                <div class="progress bg-dark-soft" style="height: 12px; border-radius: 6px; overflow: hidden; border: 1px solid rgba(255,255,255,0.05);">
+                                    <div class="progress-bar bg-gradient-{{ prediction.verdict_class }}" role="progressbar" 
+                                         style="width: {{ prediction.hiring_probability }}%; border-radius: 6px; transition: width 1s ease-in-out;" 
+                                         aria-valuenow="{{ prediction.hiring_probability }}" aria-valuemin="0" aria-valuemax="100">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Confidence Meter -->
+                            <div class="border-top border-secondary-subtle pt-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="text-muted small text-uppercase tracking-wider">Model Confidence</span>
+                                    <span class="badge bg-{{ prediction.confidence_class }}-soft text-{{ prediction.confidence_class }} border border-{{ prediction.confidence_class }}-subtle">
+                                        {{ prediction.confidence_label }} ({{ prediction.confidence_score }}%)
+                                    </span>
+                                </div>
+                                <div class="progress bg-dark-soft" style="height: 8px; border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.05);">
+                                    <div class="progress-bar bg-{{ prediction.confidence_class }}" role="progressbar" 
+                                         style="width: {{ prediction.confidence_score }}%;" 
+                                         aria-valuenow="{{ prediction.confidence_score }}" aria-valuemin="0" aria-valuemax="100">
+                                    </div>
+                                </div>
+                                <p class="text-muted small mt-2 mb-0" style="line-height: 1.4;">
+                                    Confidence represents the difference between predicted classes. A higher gap indicates a more definitive prediction.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Features and Model Explainability -->
+            <div class="col-lg-8">
+                <div class="d-flex flex-column gap-4">
+                    <!-- Feature Breakdown Horizontal Bars -->
+                    <div class="card card-glass border-0">
+                        <div class="card-body p-4">
+                            <h3 class="h6 text-muted text-uppercase tracking-wider mb-4 border-bottom border-secondary-subtle pb-2">
+                                <i class="fa-solid fa-chart-column me-2 text-accent"></i>ML Feature Vector breakdown
+                            </h3>
+                            
+                            <div class="d-flex flex-column gap-4">
+                                <!-- Feature 1: Skills count -->
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="text-white small font-weight-medium">Skills Detected</span>
+                                        <span class="text-muted small">{{ prediction.feature_breakdown["Skills Detected"] | int }} skills</span>
+                                    </div>
+{% set skill_pct = (((prediction.feature_breakdown["Skills Detected"] or 0) / 20) * 100) | round(0) | int %}
+                                    <div class="progress bg-dark-soft" style="height: 8px; border-radius: 4px;">
+                                        <div class="progress-bar bg-accent" style="width: {{ skill_pct }}%;"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Feature 2: Years of Experience -->
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="text-white small font-weight-medium">Experience (Years)</span>
+                                        <span class="text-muted small">{{ prediction.feature_breakdown["Experience (yrs)"] | int }} years</span>
+                                    </div>
+{% set exp_pct = ((prediction.feature_breakdown["Experience (yrs)"] or 0) / 15 * 100) | round(0) | int %}
+                                    <div class="progress bg-dark-soft" style="height: 8px; border-radius: 4px;">
+                                        <div class="progress-bar bg-accent" style="width: {{ exp_pct }}%;"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Feature 3: Education Level -->
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="text-white small font-weight-medium">Education Level</span>
+                                        <span class="text-muted small">
+                                            {% set edu = prediction.feature_breakdown["Education Level"] | int %}
+                                            {% if edu == 4 %}PhD
+                                            {% elif edu == 3 %}Master's
+                                            {% elif edu == 2 %}Bachelor's
+                                            {% elif edu == 1 %}Diploma
+                                            {% else %}None/High School{% endif %}
+                                        </span>
+                                    </div>
+                                    {% set edu_pct = (prediction.feature_breakdown["Education Level"] * 25) %}
+                                    <div class="progress bg-dark-soft" style="height: 8px; border-radius: 4px;">
+                                        <div class="progress-bar bg-accent" style="width: {{ edu_pct }}%;"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Feature 4: ATS Score -->
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="text-white small font-weight-medium">ATS Compatibility Score</span>
+                                        <span class="text-muted small">{{ prediction.feature_breakdown["ATS Score"] | int }} / 100</span>
+                                    </div>
+                                    <div class="progress bg-dark-soft" style="height: 8px; border-radius: 4px;">
+                                        <div class="progress-bar bg-accent" style="width: {{ prediction.feature_breakdown['ATS Score'] }}%;"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Feature 5: Skill Extraction Confidence -->
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="text-white small font-weight-medium">NLP Skill Extraction Confidence</span>
+                                        <span class="text-muted small">{{ prediction.feature_breakdown["Avg Skill Confidence"] }}</span>
+                                    </div>
+                                    <div class="progress bg-dark-soft" style="height: 8px; border-radius: 4px;">
+                                        <div class="progress-bar bg-accent" style="width: {{ prediction.feature_breakdown['Avg Skill Confidence'] }};"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Online Profile & Meta Features Grid -->
+                    <div class="row g-4">
+                        <!-- Binary Profile Features -->
+                        <div class="col-md-6">
+                            <div class="card card-glass border-0 h-100">
+                                <div class="card-body p-4">
+                                    <h3 class="h6 text-muted text-uppercase tracking-wider mb-3 border-bottom border-secondary-subtle pb-2">
+                                        <i class="fa-solid fa-globe me-2 text-accent"></i>Structured Metadata
+                                    </h3>
+                                    <div class="d-flex flex-column gap-3">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="text-white small">Certifications Listed</span>
+                                            <span class="badge bg-{{ 'success' if prediction.feature_breakdown['Certifications'] == 'Yes' else 'secondary' }}-soft text-{{ 'success' if prediction.feature_breakdown['Certifications'] == 'Yes' else 'white' }}">
+                                                {{ prediction.feature_breakdown['Certifications'] }}
+                                            </span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="text-white small">LinkedIn Profile Extracted</span>
+                                            <span class="badge bg-{{ 'success' if prediction.feature_breakdown['LinkedIn'] == 'Yes' else 'secondary' }}-soft text-{{ 'success' if prediction.feature_breakdown['LinkedIn'] == 'Yes' else 'white' }}">
+                                                {{ prediction.feature_breakdown['LinkedIn'] }}
+                                            </span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="text-white small">GitHub Profile Extracted</span>
+                                            <span class="badge bg-{{ 'success' if prediction.feature_breakdown['GitHub'] == 'Yes' else 'secondary' }}-soft text-{{ 'success' if prediction.feature_breakdown['GitHub'] == 'Yes' else 'white' }}">
+                                                {{ prediction.feature_breakdown['GitHub'] }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Technical Pipeline Info -->
+                        <div class="col-md-6">
+                            <div class="card card-glass border-0 h-100">
+                                <div class="card-body p-4">
+                                    <h3 class="h6 text-muted text-uppercase tracking-wider mb-3 border-bottom border-secondary-subtle pb-2">
+                                        <i class="fa-solid fa-circle-info me-2 text-accent"></i>ML Pipeline Architecture
+                                    </h3>
+                                    <p class="text-muted small mb-0" style="line-height: 1.5;">
+                                        IntelliHire AI uses a **Random Forest + Logistic Regression** ensemble model. The soft-voting classifier averages class probabilities, which reduces variance and prevents overfitting. Features are standardized via **StandardScaler** mapping to normal distribution.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

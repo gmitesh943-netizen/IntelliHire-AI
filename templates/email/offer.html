@@ -1,0 +1,47 @@
+{% extends "email/email_base.html" %}
+
+{% block title %}Job Offer - Congratulations! - IntelliHire AI{% endblock %}
+
+{% block content %}
+<h2>Official Job Offer</h2>
+<p>Dear {{ candidate_name }},</p>
+<p>Congratulations! We are absolutely delighted to offer you the position of <span class="text-highlight"><strong>{{ job_title }}</strong></span> at our company. We were incredibly impressed by your skills, experience, and the discussions during your interview process.</p>
+
+<p>We are confident that you will make a significant contribution to our team and that this will be a rewarding step in your career.</p>
+
+<div class="callout-box">
+    <p><strong>Offer Summary:</strong></p>
+    <table cellpadding="0" cellspacing="0" width="100%" style="margin-top: 10px; border-collapse: collapse;">
+        <tr>
+            <td width="40%" style="color: #9ca3af; padding: 4px 0; font-weight: 600;">Position:</td>
+            <td style="color: #ffffff; padding: 4px 0;">{{ job_title }}</td>
+        </tr>
+        <tr>
+            <td width="40%" style="color: #9ca3af; padding: 4px 0; font-weight: 600;">Compensation:</td>
+            <td style="color: #ffffff; padding: 4px 0;">{{ salary }}</td>
+        </tr>
+        <tr>
+            <td width="40%" style="color: #9ca3af; padding: 4px 0; font-weight: 600;">Target Start Date:</td>
+            <td style="color: #ffffff; padding: 4px 0;">{{ start_date }}</td>
+        </tr>
+        {% if reply_by %}
+        <tr>
+            <td width="40%" style="color: #9ca3af; padding: 4px 0; font-weight: 600;">Offer Valid Until:</td>
+            <td style="color: #ffffff; padding: 4px 0; font-weight: 600; color: #fb7185;">{{ reply_by }}</td>
+        </tr>
+        {% endif %}
+    </table>
+</div>
+
+<p>Please review the details above. If you accept this offer, please log in to the portal to view the full formal offer letter and sign it electronically. Should you have any questions or require modifications, please do not hesitate to contact us.</p>
+
+<div class="btn-container">
+    <a href="{{ portal_url or '#' }}" class="btn-action">View & Sign Offer Letter</a>
+</div>
+
+<p>We are very excited about the prospect of you joining our team and look forward to welcoming you aboard!</p>
+
+<p>Best regards,<br>
+<strong class="text-white">The Executive Team</strong><br>
+IntelliHire AI</p>
+{% endblock %}

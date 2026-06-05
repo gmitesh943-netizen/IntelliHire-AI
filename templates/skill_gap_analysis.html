@@ -1,0 +1,536 @@
+{% extends "base.html" %}
+
+{% block title %}Skill Gap Analysis – {{ job.title }} | {{ app_name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── Page Layout ──────────────────────────────── */
+  .sga-hero {
+    background: var(--gradient-hero);
+    padding: 100px 0 48px;
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .sga-hero::before {
+    content: "";
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 65% 55% at 75% 25%, var(--color-primary-glow) 0%, transparent 65%);
+    pointer-events: none;
+  }
+  .sga-hero-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    padding: 36px 40px;
+    position: relative;
+    box-shadow: var(--shadow-md);
+  }
+
+  /* ── Match Percentage Ring ────────────────────── */
+  .match-ring-box { display: flex; flex-direction: column; align-items: center; }
+  .match-ring {
+    width: 130px; height: 130px;
+    border-radius: 50%;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .match-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .match-ring .pct-value {
+    position: relative; z-index: 1;
+    font-size: 2.2rem; font-weight: 900;
+  }
+  .ring-high { color: var(--color-success); }
+  .ring-mid  { color: var(--color-warning); }
+  .ring-low  { color: var(--color-danger); }
+
+  /* ── Skill Lists ──────────────────────────────── */
+  .skill-header {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-text-muted);
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .skill-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 20px;
+    font-size: 0.82rem; font-weight: 600;
+    margin: 4px; transition: all var(--transition-fast);
+  }
+  .skill-matched {
+    background: var(--color-success-bg);
+    border: 1px solid var(--color-success);
+    color: var(--color-success);
+  }
+  .skill-matched:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+  }
+  .skill-missing {
+    background: var(--color-danger-bg);
+    border: 1px solid var(--color-danger);
+    color: var(--color-danger);
+  }
+  .skill-missing:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.2);
+  }
+
+  /* ── Timeline Visual ──────────────────────────── */
+  .timeline { position: relative; padding-left: 36px; margin: 20px 0; }
+  .timeline::before {
+    content: "";
+    position: absolute;
+    top: 5px; left: 15px; bottom: 5px;
+    width: 2px;
+    background: var(--color-border);
+  }
+  .timeline-item { position: relative; margin-bottom: 30px; }
+  .timeline-item:last-child { margin-bottom: 0; }
+  .timeline-icon {
+    position: absolute;
+    left: -36px; top: 2px;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--color-surface);
+    border: 2px solid var(--color-primary);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--color-primary);
+    font-size: 0.85rem; font-weight: 700;
+    transition: all var(--transition-fast);
+  }
+  .timeline-item:hover .timeline-icon {
+    background: var(--color-primary);
+    color: #fff;
+    box-shadow: var(--shadow-red);
+  }
+  .timeline-content {
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    transition: all var(--transition-fast);
+  }
+  .timeline-item:hover .timeline-content {
+    border-color: var(--color-primary);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* ── Markdown Rendered ───────────────────────── */
+  .md-rendered a {
+    color: var(--color-primary);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--color-primary);
+    padding-bottom: 1px;
+    transition: all var(--transition-fast);
+  }
+  .md-rendered a:hover { opacity: 0.8; border-bottom-style: solid; }
+  .md-rendered li { margin-left: 18px; list-style-type: square; }
+
+  /* ── Loader Overlay ──────────────────────────── */
+  #loader-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 9999;
+    display: none;
+    align-items: center; justify-content: center;
+    backdrop-filter: blur(8px);
+  }
+
+  /* ── Glass Card (inherits design system) ────── */
+  .sga-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-sm);
+    transition: all var(--transition);
+  }
+  .sga-card:hover {
+    border-color: var(--color-primary);
+    box-shadow: var(--shadow-md);
+  }
+  .sga-card h4 {
+    color: var(--color-text);
+    font-weight: 700;
+    margin-bottom: 1rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% set ring_color = 'var(--color-success)' if match_pct >= 70 else ('var(--color-warning)' if match_pct >= 40 else 'var(--color-danger)') %}
+{% set circumference = 376.99 %}
+{% set dash = (match_pct / 100 * circumference)|round(1) %}
+{% set tier = 'high' if match_pct >= 70 else ('mid' if match_pct >= 40 else 'low') %}
+
+<!-- Loader overlay -->
+<div id="loader-overlay">
+  <div class="text-center">
+    <div class="spinner-border text-danger mb-3" role="status" style="width: 3.5rem; height: 3.5rem;"></div>
+    <h4 class="text-heading fw-bold">Analyzing Skill Gaps...</h4>
+    <p class="text-muted-body">Comparing resume and job requirements using standard ML criteria.</p>
+  </div>
+</div>
+
+<!-- ── Hero ──────────────────────────────────────────── -->
+<section class="sga-hero">
+  <div class="container">
+
+    <!-- Breadcrumb -->
+    <nav class="mb-4" style="font-size: 0.82rem;">
+      <a href="{{ url_for('uploads.my_resumes') }}" class="text-muted-body text-decoration-none">My Resumes</a>
+      <span class="mx-2 text-muted-body">›</span>
+      <a href="{{ url_for('recommendation.recommend_jobs_page', resume_id=resume.id) }}" class="text-muted-body text-decoration-none">Recommendations</a>
+      <span class="mx-2 text-muted-body">›</span>
+      <a href="{{ url_for('recommendation.job_match_detail', resume_id=resume.id, job_id=job.id) }}" class="text-muted-body text-decoration-none">{{ job.title }}</a>
+      <span class="mx-2 text-muted-body">›</span>
+      <span class="text-heading">Skill Gap Analysis</span>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show mb-4" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="sga-hero-card">
+      <div class="row align-items-center g-4">
+
+        <!-- Matching Meter Ring -->
+        <div class="col-md-3 text-center">
+          <div class="match-ring-box">
+            <div class="match-ring">
+              <svg width="130" height="130" viewBox="0 0 140 140">
+                <circle cx="70" cy="70" r="60" fill="none" stroke="var(--color-border)" stroke-width="10"/>
+                <circle cx="70" cy="70" r="60" fill="none"
+                        stroke="{{ ring_color }}" stroke-width="10"
+                        stroke-linecap="round"
+                        stroke-dasharray="{{ dash }} {{ circumference }}"/>
+              </svg>
+              <span class="pct-value ring-{{ tier }}">{{ "%.0f"|format(match_pct) }}%</span>
+            </div>
+            <div class="text-muted-body small mt-2 text-uppercase tracking-wider" style="font-size: 0.72rem;">Skill Match Score</div>
+          </div>
+        </div>
+
+        <!-- Info Headers -->
+        <div class="col-md-6">
+          <span class="badge badge-red mb-2 px-3 py-2" style="border-radius: 20px; font-size: 0.75rem;">
+            <i class="fa-solid fa-bolt me-1"></i> Career Gap Map
+          </span>
+          <h1 class="fw-bold text-heading mb-2" style="font-size: clamp(1.6rem, 3vw, 2.2rem);">{{ job.title }}</h1>
+          <p class="text-muted-body mb-3" style="font-size: 0.92rem;">
+            Analysis for: <strong class="text-heading">{{ resume.file_name }}</strong>
+          </p>
+
+          <div class="d-flex flex-wrap gap-3">
+            <a href="{{ url_for('recommendation.job_match_detail', resume_id=resume.id, job_id=job.id) }}" class="btn btn-outline-primary">
+              <i class="fa-solid fa-arrow-left me-1"></i> Back to Match Details
+            </a>
+            <form action="{{ url_for('skill_gap.reanalyze', resume_id=resume.id, job_id=job.id) }}" method="POST" id="reanalyze-form" class="d-inline">
+              <button type="submit" class="btn btn-primary btn-glow" onclick="showLoader()">
+                <i class="fa-solid fa-rotate me-1"></i> Refresh Analysis
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Metadata Sidebar -->
+        <div class="col-md-3 border-start border-custom ps-md-4 d-none d-md-block">
+          <div class="text-muted-body small mb-1">Last Analysis Update</div>
+          <div class="text-heading fw-bold mb-3" style="font-size: 0.95rem;">
+            {{ analysis.updated_at.strftime('%Y-%m-%d %H:%M') if analysis.updated_at else 'N/A' }}
+          </div>
+          <div class="text-muted-body small mb-1">Skills Found</div>
+          <div class="text-heading fw-bold" style="font-size: 0.95rem;">
+            {{ matching_skills|length }} Matched / {{ missing_skills|length }} Missing
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── Main Grid ──────────────────────────────────────── -->
+<section class="py-5" style="background: var(--color-bg-secondary);">
+  <div class="container">
+    <div class="row g-4">
+
+      <!-- Left Column: Skill Matrix + suggested techs -->
+      <div class="col-lg-6">
+
+        <!-- Skill Venn / Comparison -->
+        <div class="sga-card">
+          <h4>
+            <i class="fa-solid fa-layer-group text-accent me-2"></i> Skill Gap Breakdown
+          </h4>
+
+          <!-- Matched List -->
+          <div class="mb-4">
+            <div class="skill-header">
+              <i class="fa-solid fa-circle-check text-success"></i> Matched Skills ({{ matching_skills|length }})
+            </div>
+            <div class="d-flex flex-wrap">
+              {% for skill in matching_skills %}
+                <span class="skill-badge skill-matched">
+                  <i class="fa-solid fa-check"></i> {{ skill }}
+                </span>
+              {% else %}
+                <p class="text-muted-body small">No matching skills detected.</p>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Missing List -->
+          <div>
+            <div class="skill-header">
+              <i class="fa-solid fa-triangle-exclamation text-danger"></i> Missing Skills ({{ missing_skills|length }})
+            </div>
+            <div class="d-flex flex-wrap">
+              {% for skill in missing_skills %}
+                <span class="skill-badge skill-missing">
+                  <i class="fa-solid fa-plus"></i> {{ skill }}
+                </span>
+              {% else %}
+                <p class="text-success small mb-0">Awesome! You match all requirements.</p>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Suggested Technologies to Learn -->
+        {% if suggested_technologies %}
+        <div class="sga-card">
+          <h4>
+            <i class="fa-solid fa-brain text-accent me-2"></i> Recommended Stack / Tools
+          </h4>
+          <p class="text-muted-body small mb-4">
+            These complementary libraries, frameworks, or databases are highly relevant to this job role:
+          </p>
+          <div class="d-flex flex-wrap gap-2">
+            {% for tech in suggested_technologies %}
+              <span class="badge badge-grey px-3 py-2" style="font-size: 0.85rem; letter-spacing: 0.03em;">
+                <i class="fa-solid fa-code me-1 text-accent"></i> {{ tech }}
+              </span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Interactive Career Roadmap Timeline -->
+        <div class="sga-card">
+          <h4>
+            <i class="fa-solid fa-map text-accent me-2"></i> Career Roadmap Timeline
+          </h4>
+          <p class="text-muted-body small mb-4">
+            Your structured pathway to qualification over a 12-week framework:
+          </p>
+          <div class="timeline" id="career-timeline" data-raw="{{ analysis.career_roadmap }}">
+            <!-- JS will parse and build visual list items here -->
+          </div>
+        </div>
+
+      </div><!-- /col-lg-6 -->
+
+      <!-- Right Column: Course guides & learning path details -->
+      <div class="col-lg-6">
+
+        <!-- Detailed Learning Path -->
+        <div class="sga-card">
+          <h4>
+            <i class="fa-solid fa-book-open text-accent me-2"></i> Learning Path &amp; Projects
+          </h4>
+          <div class="md-rendered text-muted-body" id="learning-path-box" data-raw="{{ analysis.learning_path }}">
+            <!-- JS will parse and render detailed markdown recommendations here -->
+          </div>
+        </div>
+
+      </div><!-- /col-lg-6 -->
+
+    </div><!-- /row -->
+  </div><!-- /container -->
+</section>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function escapeHTML(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function safeUrl(value) {
+    try {
+      const url = new URL(String(value), window.location.origin);
+      return ['http:', 'https:'].includes(url.protocol) ? url.href : '#';
+    } catch {
+      return '#';
+    }
+  }
+
+  function showLoader() {
+    document.getElementById("loader-overlay").style.display = "flex";
+  }
+
+  // A basic client-side markdown parser to render MD variables cleanly
+  function renderMarkdownField(elementId) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+
+    let text = el.getAttribute('data-raw') || '';
+    if (!text.trim()) {
+      el.innerHTML = '<p class="text-muted-body small">No roadmap data provided.</p>';
+      return;
+    }
+
+    text = escapeHTML(text);
+
+    // Convert headings
+    text = text.replace(/^#### (.*?)$/gm, '<h6 class="fw-bold text-heading mt-3 mb-2">$1</h6>');
+    text = text.replace(/^### (.*?)$/gm, '<h5 class="fw-bold text-heading mt-4 mb-2">$1</h5>');
+
+    // Bold / italic
+    text = text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-heading fw-bold">$1</strong>');
+    text = text.replace(/\*(.*?)\*/g, '<em class="text-muted-body">$1</em>');
+
+    // Links [Text](url)
+    text = text.replace(/\[(.*?)\]\((.*?)\)/g, (match, label, url) => {
+      const safe = safeUrl(url);
+      return `<a href="${safe}" target="_blank" rel="noopener noreferrer">${label} <i class="fa-solid fa-arrow-up-right-from-square small" style="font-size:0.7rem;"></i></a>`;
+    });
+
+    // Make list rendering look consistent
+    text = text.replace(/^\s*-\s+(.*?)$/gm, '<li class="text-muted-body mb-1">$1</li>');
+
+    // Split text into paragraphs or blocks
+    const lines = text.split('\n');
+    let outputHtml = '';
+    let insideList = false;
+
+    lines.forEach(line => {
+      let trimmed = line.trim();
+      if (trimmed.startsWith('<li')) {
+        if (!insideList) {
+          outputHtml += '<ul class="mb-3 ps-3">';
+          insideList = true;
+        }
+        outputHtml += line;
+      } else {
+        if (insideList) {
+          outputHtml += '</ul>';
+          insideList = false;
+        }
+        if (trimmed.startsWith('<h')) {
+          outputHtml += line;
+        } else if (trimmed) {
+          outputHtml += '<p class="text-muted-body mb-2">' + line + '</p>';
+        }
+      }
+    });
+    if (insideList) {
+      outputHtml += '</ul>';
+    }
+
+    el.innerHTML = outputHtml;
+  }
+
+  // Timeline-specific visualization builder
+  function buildTimelineVisual() {
+    const el = document.getElementById("career-timeline");
+    if (!el) return;
+
+    const raw = el.getAttribute("data-raw") || "";
+    if (!raw.trim()) {
+      el.innerHTML = '<p class="text-muted-body small">No timeline data available.</p>';
+      return;
+    }
+
+    const safeRaw = escapeHTML(raw);
+
+    // Regex to split timeline by headings: "#### Phase..." or "#### Stage..."
+    const phases = safeRaw.split(/#### /);
+    let html = '';
+    let index = 1;
+
+    phases.forEach(phase => {
+      if (!phase.trim()) return;
+
+      const lines = phase.split('\n');
+      const title = lines[0].trim();
+      let bodyText = lines.slice(1).join('\n').trim();
+
+      // Simple markdown format for title and body
+      const cleanTitle = title.replace(/\*\*/g, '').replace(/\*/g, '');
+
+      // Parse body markdown
+      bodyText = bodyText.replace(/\*\*(.*?)\*\*/g, '<strong class="text-heading">$1</strong>');
+      bodyText = bodyText.replace(/^\s*-\s+(.*?)$/gm, '<li class="text-muted-body mb-1">$1</li>');
+
+      const bodyLines = bodyText.split('\n');
+      let bodyHtml = '';
+      let insideList = false;
+      bodyLines.forEach(line => {
+        let trimmed = line.trim();
+        if (trimmed.startsWith('<li')) {
+          if (!insideList) {
+            bodyHtml += '<ul class="mb-0 ps-3 mt-2">';
+            insideList = true;
+          }
+          bodyHtml += line;
+        } else {
+          if (insideList) {
+            bodyHtml += '</ul>';
+            insideList = false;
+          }
+          if (trimmed) {
+            bodyHtml += '<p class="text-muted-body mb-1 mt-2">' + line + '</p>';
+          }
+        }
+      });
+      if (insideList) {
+        bodyHtml += '</ul>';
+      }
+
+      html += `
+      <div class="timeline-item">
+        <div class="timeline-icon">${index}</div>
+        <div class="timeline-content">
+          <h5 class="text-heading fw-bold mb-1">${cleanTitle}</h5>
+          ${bodyHtml}
+        </div>
+      </div>
+      `;
+      index++;
+    });
+
+    if (html) {
+      el.innerHTML = html;
+    } else {
+      el.innerHTML = '<p class="text-muted-body small">Failed to process roadmap timeline.</p>';
+    }
+  }
+
+  // Trigger renderers on load
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMarkdownField("learning-path-box");
+    buildTimelineVisual();
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,166 @@
+{% extends "admin/base.html" %}
+
+{% block content %}
+<p class="text-muted-body mb-4">Monitor parsing queues, inspect extracted content, download files, and trigger reprocessing.</p>
+
+<!-- Filters -->
+<div class="admin-table-card mb-4">
+    <div class="p-4">
+        <form method="GET" action="{{ url_for('admin.resumes') }}" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label">Search Filename or Candidate</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <input type="text" class="form-control" name="search" value="{{ search }}" placeholder="Search filename or candidate...">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Parsing Status</label>
+                <select class="form-select" name="status">
+                    <option value="all" {% if selected_status=='all' %}selected{% endif %}>All Statuses</option>
+                    <option value="pending" {% if selected_status=='pending' %}selected{% endif %}>Pending</option>
+                    <option value="completed" {% if selected_status=='completed' %}selected{% endif %}>Completed</option>
+                    <option value="failed" {% if selected_status=='failed' %}selected{% endif %}>Failed</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100"><i class="fa-solid fa-filter me-1"></i>Filter</button>
+                <a href="{{ url_for('admin.resumes') }}" class="btn btn-secondary w-100"><i class="fa-solid fa-rotate-left me-1"></i>Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Resumes Table -->
+<div class="admin-table-card">
+    <div class="admin-table-header">
+        <h5><i class="fa-solid fa-file-lines text-accent me-2"></i>Resume Artifacts ({{ resumes|length }})</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-premium align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Candidate</th>
+                    <th>File</th>
+                    <th>Parse</th>
+                    <th>Skills</th>
+                    <th>Uploaded</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if resumes %}
+                    {% for resume in resumes %}
+                    <tr>
+                        <td style="font-size:0.8rem;color:var(--color-text-muted);">#{{ resume.id }}</td>
+                        <td>
+                            <div style="font-weight:600;font-size:0.875rem;color:var(--color-text);">{{ resume.profile.name if resume.profile else 'Extracting...' }}</div>
+                            <div style="font-size:0.75rem;color:var(--color-text-muted);">User #{{ resume.user_id }}</div>
+                        </td>
+                        <td>
+                            <div style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.8rem;color:var(--color-text-muted);" title="{{ resume.file_name }}">
+                                <i class="fa-solid fa-file-pdf text-accent me-1"></i>{{ resume.file_name }}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge {% if resume.parsing_status == 'completed' %}badge-green{% elif resume.parsing_status == 'failed' %}badge-red{% else %}badge-yellow{% endif %}">
+                                {{ resume.parsing_status|capitalize }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge {% if resume.skill_extraction_status == 'completed' %}badge-green{% elif resume.skill_extraction_status == 'failed' %}badge-red{% else %}badge-yellow{% endif %}">
+                                {{ resume.skill_extraction_status|capitalize }}
+                            </span>
+                        </td>
+                        <td style="font-size:0.78rem;color:var(--color-text-muted);">{{ resume.uploaded_at.strftime('%b %d, %Y %H:%M') }}</td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-2">
+                                <button class="btn btn-secondary btn-sm" onclick="inspectParsedText({{ resume.id }})" title="Inspect">
+                                    <i class="fa-solid fa-code me-1"></i>Inspect
+                                </button>
+                                <a href="{{ url_for('admin.download_resume', resume_id=resume.id) }}" class="btn btn-secondary btn-sm" title="Download">
+                                    <i class="fa-solid fa-download"></i>
+                                </a>
+                                <form action="{{ url_for('admin.reprocess_resume', resume_id=resume.id) }}" method="POST" class="m-0">
+                                    <button type="submit" class="btn btn-secondary btn-sm" title="Reprocess">
+                                        <i class="fa-solid fa-rotate"></i>
+                                    </button>
+                                </form>
+                                <form action="{{ url_for('admin.delete_resume_admin', resume_id=resume.id) }}" method="POST"
+                                      onsubmit="return confirm('Delete this resume permanently?');" class="m-0">
+                                    <button type="submit" class="btn btn-sm" style="background:var(--color-danger-bg);color:var(--color-danger);border:none;" title="Delete">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-5" style="color:var(--color-text-muted);">
+                        <i class="fa-solid fa-file-lines" style="font-size:2.5rem;display:block;margin-bottom:.75rem;"></i>
+                        No resumes match the current filters.
+                    </td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+.modal-content { background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-xl); }
+.modal-header { background:var(--color-bg-secondary); border-bottom:1px solid var(--color-border); border-radius:var(--radius-xl) var(--radius-xl) 0 0; }
+.modal-footer { border-top:1px solid var(--color-border); }
+</style>
+
+<!-- Inspector Modal -->
+<div class="modal fade" id="rawTextModal" tabindex="-1" aria-labelledby="rawTextModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header p-4">
+                <h5 class="modal-title fw-bold" id="rawTextModalLabel"><i class="fa-solid fa-file-lines text-accent me-2"></i>Parsed Resume Text Inspector</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span style="font-size:0.8rem;color:var(--color-text-muted);" id="inspector-file-meta">File: N/A</span>
+                    <span class="badge badge-yellow" id="inspector-status-badge">status</span>
+                </div>
+                <pre id="raw-text-container"
+                     style="background:var(--color-bg-secondary);color:var(--color-text-body);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:1.5rem;max-height:450px;overflow:auto;font-family:monospace;font-size:0.8rem;white-space:pre-wrap;">Loading...</pre>
+            </div>
+            <div class="modal-footer p-4">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close Inspector</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function inspectParsedText(resumeId) {
+    const modal = new bootstrap.Modal(document.getElementById('rawTextModal'));
+    const container = document.getElementById('raw-text-container');
+    const meta = document.getElementById('inspector-file-meta');
+    const status = document.getElementById('inspector-status-badge');
+    container.textContent = 'Loading resume text...';
+    modal.show();
+    fetch(`/admin/resumes/view-parsed/${resumeId}`)
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                meta.textContent = `File: ${data.filename} | Uploaded: ${data.uploaded_at}`;
+                status.textContent = `Parsing: ${data.parsing_status}`;
+                container.textContent = data.parsed_text || 'No text parsed.';
+            } else {
+                container.textContent = 'Error: ' + data.message;
+            }
+        })
+        .catch(() => { container.textContent = 'Error: Failed to fetch parsed text.'; });
+}
+</script>
+{% endblock %}

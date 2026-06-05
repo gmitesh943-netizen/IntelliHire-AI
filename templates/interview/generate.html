@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-hero py-5">
+    <div class="container pt-5 mt-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 col-xl-7">
+                <div class="card card-glass border-0 animate-fade-up">
+                    <div class="card-body p-5">
+                        <div class="text-center mb-5">
+                            <span class="section-label mb-2"><i class="bi bi-robot"></i> AI RECRUITMENT SUITE</span>
+                            <h1 class="page-title text-white">Interview Question Generator</h1>
+                            <p class="text-muted">
+                                Generate personalized technical, HR, coding, and role-specific scenario questions based on your resume profile.
+                            </p>
+                        </div>
+
+                        <form id="interviewForm" method="POST">
+                            <!-- Resume reference -->
+                            <div class="mb-4">
+                                <label class="form-label text-muted-small text-uppercase"><i class="bi text-accent bi-file-earmark-pdf me-2"></i>Selected Resume</label>
+                                <div class="p-3 bg-dark border border-secondary rounded d-flex align-items-center justify-content-between">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-file-earmark-check-fill text-success fs-3 me-3"></i>
+                                        <div>
+                                            <div class="text-white font-weight-bold">{{ resume.file_name }}</div>
+                                            <div class="small text-muted">Uploaded {{ resume.uploaded_at.strftime('%b %d, %Y') }}</div>
+                                        </div>
+                                    </div>
+                                    <span class="badge bg-dark border border-secondary text-success">Active</span>
+                                </div>
+                            </div>
+
+                            <!-- Target role selection -->
+                            <div class="mb-4">
+                                <label for="role" class="form-label text-muted-small text-uppercase"><i class="bi text-accent bi-briefcase me-2"></i>Target Job Role</label>
+                                <input type="text" class="form-control form-control-dark" id="role" name="role" 
+                                       value="{{ default_role }}" required placeholder="e.g. Backend Developer, Data Scientist">
+                                <div class="form-text text-muted">Pre-populated based on machine learning resume classification. Feel free to customize.</div>
+                            </div>
+
+                            <!-- Difficulty level -->
+                            <div class="mb-5">
+                                <label class="form-label text-muted-small text-uppercase"><i class="bi text-accent bi-speedometer2 me-2"></i>Difficulty Level</label>
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <input type="radio" class="btn-check" name="difficulty" id="diffBeginner" value="Beginner" autocomplete="off">
+                                        <label class="btn btn-outline-dark btn-difficulty w-100 py-3" for="diffBeginner">
+                                            <i class="bi bi-mortarboard fs-4 mb-2 d-block"></i>
+                                            <span class="d-block font-weight-bold">Beginner</span>
+                                            <span class="small text-muted d-block mt-1">Foundation checks</span>
+                                        </label>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="radio" class="btn-check" name="difficulty" id="diffIntermediate" value="Intermediate" checked autocomplete="off">
+                                        <label class="btn btn-outline-dark btn-difficulty w-100 py-3" for="diffIntermediate">
+                                            <i class="bi bi-code-square fs-4 mb-2 d-block"></i>
+                                            <span class="d-block font-weight-bold">Intermediate</span>
+                                            <span class="small text-muted d-block mt-1">Practical scenarios</span>
+                                        </label>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="radio" class="btn-check" name="difficulty" id="diffAdvanced" value="Advanced" autocomplete="off">
+                                        <label class="btn btn-outline-dark btn-difficulty w-100 py-3" for="diffAdvanced">
+                                            <i class="bi bi-cpu fs-4 mb-2 d-block"></i>
+                                            <span class="d-block font-weight-bold">Advanced</span>
+                                            <span class="small text-muted d-block mt-1">System architecting</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Action button -->
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-danger btn-lg btn-glow py-3">
+                                    <i class="bi bi-stars me-2"></i>Generate AI Interview Set
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Fullscreen Premium Loading Overlay -->
+<div id="loadingOverlay" class="loading-overlay d-none">
+    <div class="loading-content text-center">
+        <!-- Glowing Red Spinner -->
+        <div class="spinner-glow mb-4">
+            <div class="spinner-border text-danger" role="status" style="width: 5rem; height: 5rem; border-width: 0.4em;"></div>
+            <i class="bi bi-stars text-danger spinner-icon fs-1"></i>
+        </div>
+        <h2 class="text-white h3 mb-2 font-weight-bold text-uppercase tracking-wider">Generating Interview</h2>
+        <p id="loadingMessage" class="text-accent text-gradient font-weight-bold fs-5 animate-pulse">Reading parsed resume text...</p>
+        <p class="text-muted small">Please wait, this may take up to 20 seconds as OpenAI analyzes your profile.</p>
+    </div>
+</div>
+
+<style>
+    /* Difficulty selector style overrides */
+    .form-control-dark {
+        background-color: #121212 !important;
+        border-color: rgba(255,255,255,0.1) !important;
+        color: #fff !important;
+    }
+    .form-control-dark:focus {
+        border-color: var(--color-primary) !important;
+        box-shadow: 0 0 10px rgba(220, 38, 38, 0.25) !important;
+    }
+    .btn-difficulty {
+        border-color: rgba(255,255,255,0.1) !important;
+        background-color: #121212 !important;
+        color: #a3a3a3 !important;
+        transition: all 0.25s ease;
+    }
+    .btn-difficulty:hover {
+        border-color: var(--color-primary) !important;
+        color: #fff !important;
+    }
+    .btn-check:checked + .btn-difficulty {
+        background-color: rgba(220, 38, 38, 0.1) !important;
+        border-color: var(--color-primary) !important;
+        color: #fff !important;
+        box-shadow: 0 0 15px rgba(220, 38, 38, 0.2) !important;
+    }
+
+    /* Loading overlay */
+    .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background-color: rgba(10, 10, 10, 0.95);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(8px);
+    }
+    .spinner-glow {
+        position: relative;
+        display: inline-block;
+    }
+    .spinner-icon {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        animation: spin-pulse 2s infinite ease-in-out;
+    }
+    .tracking-wider {
+        letter-spacing: 0.15em;
+    }
+
+    @keyframes spin-pulse {
+        0%, 100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.8; }
+        50% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+    }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const form = document.getElementById("interviewForm");
+        const overlay = document.getElementById("loadingOverlay");
+        const message = document.getElementById("loadingMessage");
+
+        const messages = [
+            "Reading parsed resume text...",
+            "Analyzing tech stack & frameworks...",
+            "Formulating relevant coding challenge...",
+            "Composing domain scenario questions...",
+            "Preparing behavioral HR prompts...",
+            "Structuring response schemas..."
+        ];
+
+        form.addEventListener("submit", function() {
+            // Show fullscreen loading screen
+            overlay.classList.remove("d-none");
+            
+            // Loop messages dynamically
+            let index = 0;
+            const interval = setInterval(function() {
+                index = (index + 1) % messages.length;
+                message.textContent = messages[index];
+            }, 3000);
+        });
+    });
+</script>
+{% endblock %}

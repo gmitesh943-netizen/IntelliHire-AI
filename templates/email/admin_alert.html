@@ -1,0 +1,26 @@
+{% extends "email/email_base.html" %}
+
+{% block title %}System Alert: {{ event_name }} - IntelliHire AI{% endblock %}
+
+{% block content %}
+<h2 style="color: #fb7185;">System Alert</h2>
+<p>Hello Admin,</p>
+<p>An important system event has occurred on the IntelliHire AI platform:</p>
+
+<div class="callout-box" style="border-left-color: #f43f5e; background-color: #1e1b4b;">
+    <p><strong>Event:</strong> <span class="text-white">{{ event_name }}</span></p>
+    <p style="margin-top: 8px; font-size: 14px; color: #cbd5e1;">{{ event_details|safe }}</p>
+</div>
+
+<p>Please log in to the admin panel to review this activity and take any necessary actions.</p>
+
+{% if action_url %}
+<div class="btn-container">
+    <a href="{{ action_url }}" class="btn-action" style="background: linear-gradient(90deg, #e11d48 0%, #be123c 100%); box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);">View Details in Admin Panel</a>
+</div>
+{% endif %}
+
+<p>Best regards,<br>
+<strong class="text-white">System Monitor</strong><br>
+IntelliHire AI</p>
+{% endblock %}

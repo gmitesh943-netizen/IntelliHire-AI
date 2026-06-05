@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container pt-5 mt-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-5 animate-fade-up">
+            <div>
+                <span class="section-label mb-2"><i class="bi bi-clock-history"></i> PREPARATION HUB</span>
+                <h1 class="page-title text-white mb-2">AI Interview History</h1>
+                <p class="text-muted mb-0">Review and practice questions from your previous interview sets.</p>
+            </div>
+            <div>
+                <a href="{{ url_for('uploads.my_resumes') }}" class="btn btn-danger btn-glow">
+                    <i class="bi bi-plus-lg me-2"></i>New Interview Prep
+                </a>
+            </div>
+        </div>
+
+        <!-- History Sessions List -->
+        <div class="row animate-fade-up" style="animation-delay: 0.1s;">
+            <div class="col-12">
+                {% if sessions %}
+                <div class="card card-glass border-0">
+                    <div class="table-responsive">
+                        <table class="table table-dark table-hover align-middle mb-0" style="background-color: transparent;">
+                            <thead>
+                                <tr class="text-muted text-uppercase" style="font-size: 0.8rem; border-bottom: 2px solid rgba(255,255,255,0.05);">
+                                    <th class="ps-4 py-3">Resume Name</th>
+                                    <th class="py-3">Target Job Role</th>
+                                    <th class="py-3">Difficulty</th>
+                                    <th class="py-3">Generated Date</th>
+                                    <th class="text-end pe-4 py-3">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for s in sessions %}
+                                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                    <td class="ps-4 py-3">
+                                        <div class="d-flex align-items-center">
+                                            <i class="bi bi-file-earmark-code text-accent fs-4 me-3"></i>
+                                            <div>
+                                                <span class="text-white font-weight-bold d-block">{{ s.resume.file_name }}</span>
+                                                <span class="text-muted small">ID: {{ s.resume.id }}</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-3 font-weight-bold text-white">{{ s.job_role }}</td>
+                                    <td class="py-3">
+                                        {% if s.difficulty == 'Beginner' %}
+                                            <span class="badge bg-success border border-success text-white px-2 py-1">Beginner</span>
+                                        {% elif s.difficulty == 'Intermediate' %}
+                                            <span class="badge bg-warning border border-warning text-dark px-2 py-1">Intermediate</span>
+                                        {% else %}
+                                            <span class="badge bg-danger border border-danger text-white px-2 py-1">Advanced</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-3 text-muted">{{ s.created_at.strftime('%b %d, %Y at %H:%M') }}</td>
+                                    <td class="text-end pe-4 py-3">
+                                        <div class="d-flex justify-content-end gap-2">
+                                            <a href="{{ url_for('interview.session_detail', session_id=s.id) }}" class="btn btn-sm btn-outline-light">
+                                                <i class="bi bi-eye-fill me-1"></i> Practice
+                                            </a>
+                                            <!-- Delete modal trigger -->
+                                            <button type="button" class="btn btn-sm btn-outline-danger" 
+                                                    data-bs-toggle="modal" data-bs-target="#deleteModal-{{ s.id }}">
+                                                <i class="bi bi-trash-fill"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <!-- Delete Confirmation Modal -->
+                                <div class="modal fade" id="deleteModal-{{ s.id }}" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content bg-dark-elevated border border-secondary text-white">
+                                            <div class="modal-header border-secondary">
+                                                <h5 class="modal-title font-weight-bold text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Interview Set</h5>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body p-4 text-center">
+                                                <p class="fs-5">Are you sure you want to delete the AI Interview questions generated for <strong class="text-accent">{{ s.job_role }}</strong>?</p>
+                                                <p class="text-muted small">This action cannot be undone.</p>
+                                            </div>
+                                            <div class="modal-footer border-secondary justify-content-center">
+                                                <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Cancel</button>
+                                                <form action="{{ url_for('interview.delete', session_id=s.id) }}" method="POST">
+                                                    <button type="submit" class="btn btn-danger px-4">Delete Permanently</button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% else %}
+                <!-- Empty state illustration -->
+                <div class="card card-glass border-0 text-center py-5 px-4">
+                    <div class="card-body py-5">
+                        <div class="text-danger mb-4">
+                            <i class="bi bi-chat-square-quote" style="font-size: 4rem;"></i>
+                        </div>
+                        <h3 class="text-white font-weight-bold h4 mb-2">No Generated Interviews</h3>
+                        <p class="text-muted mx-auto mb-4" style="max-width: 480px;">
+                            You haven't generated any AI interview preparation sheets yet. Analyze your resume and build a custom question sheet to practice today!
+                        </p>
+                        <a href="{{ url_for('uploads.my_resumes') }}" class="btn btn-danger btn-glow btn-lg px-4">
+                            <i class="bi bi-stars me-2"></i>Select Resume to Start
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+    .bg-dark-elevated {
+        background-color: #121212 !important;
+    }
+    .modal-content {
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8) !important;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Flask
+instance/
+.env
+
+# Uploads & database (keep structure, ignore user data)
+uploads/*
+!uploads/.gitkeep
+database/*.db
+
+# ML model artifacts
+*.pkl
+*.joblib
+*.pickle
+ml_model/models/*.pkl
+ml_model/models/*.joblib
+
+# Logs
+*.log
+logs/
+
+# Scratch / temp
+scratch/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

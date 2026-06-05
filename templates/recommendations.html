@@ -1,0 +1,608 @@
+{% extends "base.html" %}
+
+{% block title %}Job Recommendations | {{ app_name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── Page Layout ─────────────────────────────── */
+  .rec-hero {
+    background: var(--gradient-hero);
+    padding: 100px 0 60px;
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .rec-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 60% 20%, var(--color-primary-glow) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .rec-hero h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800; color: var(--color-text); }
+  .rec-hero .sub { color: var(--color-text-body); font-size: 1rem; }
+
+  /* ── Stats Bar ───────────────────────────────── */
+  .stats-bar {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 20px 32px;
+    display: flex;
+    gap: 40px;
+    flex-wrap: wrap;
+    align-items: center;
+    box-shadow: var(--shadow-sm);
+  }
+  .stat-item { text-align: center; }
+  .stat-num  { font-size: 1.8rem; font-weight: 800; background: var(--gradient-brand); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .stat-lbl  { font-size: .72rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .08em; }
+
+  /* ── Filter Bar ──────────────────────────────── */
+  .filter-bar {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow-sm);
+  }
+  .btn-filter {
+    background: var(--gradient-brand);
+    border: none;
+    border-radius: var(--radius-md);
+    color: #fff !important;
+    padding: 8px 20px;
+    font-weight: 600;
+    font-size: .88rem;
+    transition: opacity var(--transition-fast), transform var(--transition-fast);
+    box-shadow: var(--shadow-red);
+  }
+  .btn-filter:hover { transform: translateY(-1px); opacity: .92; }
+  .btn-clear {
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    color: var(--color-text-muted);
+    padding: 8px 16px;
+    font-size: .88rem;
+    transition: all var(--transition-fast);
+  }
+  .btn-clear:hover { background: var(--color-bg-tertiary); color: var(--color-text); }
+
+  /* ── Job Cards ───────────────────────────────── */
+  .job-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-sm);
+  }
+  .job-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--gradient-brand);
+    opacity: 0;
+    transition: opacity var(--transition);
+  }
+  .job-card:hover { transform: translateY(-4px); border-color: var(--color-primary); box-shadow: var(--shadow-xl); }
+  .job-card:hover::before { opacity: 1; }
+
+  /* Rank badge */
+  .rank-badge {
+    position: absolute;
+    top: 20px; right: 20px;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: .78rem;
+    box-shadow: var(--shadow-sm);
+  }
+  .rank-1 { background: linear-gradient(135deg,#f59e0b,#fbbf24); color: #1c1400; }
+  .rank-2 { background: linear-gradient(135deg,#94a3b8,#cbd5e1); color: #1e293b; }
+  .rank-3 { background: linear-gradient(135deg,#cd7c3b,#d97706); color: #1c0e00; }
+  .rank-other { background: var(--color-primary-subtle); color: var(--color-primary); border: 1px solid var(--color-primary-light); }
+
+  /* Match percentage ring */
+  .match-ring-wrap { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .match-ring {
+    width: 62px; height: 62px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .85rem; font-weight: 800;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .match-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .match-ring .val { position: relative; z-index: 1; color: var(--color-text); }
+
+  .ring-high   { color: var(--color-success); }
+  .ring-mid    { color: var(--color-warning); }
+  .ring-low    { color: var(--color-danger); }
+
+  .match-meta h5 { font-size: 1.05rem; font-weight: 700; color: var(--color-text); margin-bottom: 2px; }
+  .match-meta small { color: var(--color-text-muted); font-size: .76rem; }
+
+  /* Progress bar */
+  .match-bar-wrap { margin: 14px 0; }
+  .match-bar-label { display: flex; justify-content: space-between; font-size: .78rem; color: var(--color-text-muted); margin-bottom: 5px; }
+  .match-bar {
+    height: 7px; border-radius: 10px;
+    background: var(--color-border-light);
+    overflow: hidden;
+  }
+  .match-bar-fill {
+    height: 100%; border-radius: 10px;
+    background: var(--gradient-brand);
+    transition: width 1s ease;
+  }
+  .match-bar-fill.high { background: linear-gradient(90deg, var(--color-success), #22c55e); }
+  .match-bar-fill.mid  { background: linear-gradient(90deg, var(--color-warning), #fbbf24); }
+  .match-bar-fill.low  { background: linear-gradient(90deg, var(--color-danger), #ef4444); }
+
+  /* Confidence score */
+  .confidence-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--color-primary-subtle);
+    border: 1px solid var(--color-primary-light);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: .74rem;
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+  .confidence-chip.high { background: var(--color-success-bg); border-color: var(--color-success); color: var(--color-success); }
+  .confidence-chip.mid  { background: var(--color-warning-bg); border-color: var(--color-warning);  color: var(--color-warning); }
+  .confidence-chip.low  { background: var(--color-danger-bg);  border-color: var(--color-danger);   color: var(--color-danger); }
+
+  /* Skill tags */
+  .skill-tag {
+    display: inline-block;
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: 20px;
+    padding: 3px 11px;
+    font-size: .72rem;
+    color: var(--color-text-body);
+    margin: 3px 2px;
+    transition: all var(--transition-fast);
+  }
+  .skill-tag:hover { background: var(--color-primary-subtle); border-color: var(--color-primary); color: var(--color-primary); }
+
+  /* Description */
+  .job-desc {
+    color: var(--color-text-muted);
+    font-size: .84rem;
+    line-height: 1.6;
+    flex: 1;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* CTA button */
+  .btn-view-job {
+    margin-top: 18px;
+    background: var(--gradient-brand);
+    border: none;
+    border-radius: var(--radius-md);
+    color: #fff !important;
+    padding: 9px 18px;
+    font-size: .84rem;
+    font-weight: 600;
+    width: 100%;
+    transition: opacity var(--transition-fast), transform var(--transition-fast);
+    box-shadow: var(--shadow-red);
+  }
+  .btn-view-job:hover { opacity: .92; transform: translateY(-1px); }
+
+  /* ── Empty State ─────────────────────────────── */
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--color-text-muted);
+  }
+  .empty-state .icon { font-size: 4rem; margin-bottom: 16px; display: block; opacity: .4; }
+  .empty-state h4 { font-size: 1.2rem; color: var(--color-text); margin-bottom: 8px; }
+
+  /* ── Analytics Row ───────────────────────────── */
+  .analytics-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 22px 24px;
+    box-shadow: var(--shadow-sm);
+  }
+  .analytics-card h6 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--color-text-muted); margin-bottom: 12px; }
+
+  /* Distribution bars */
+  .dist-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: .8rem; }
+  .dist-label { width: 70px; color: var(--color-text-body); }
+  .dist-bar { flex: 1; height: 6px; background: var(--color-bg-secondary); border-radius: 6px; overflow: hidden; }
+  .dist-fill { height: 100%; border-radius: 6px; }
+  .dist-count { width: 28px; text-align: right; color: var(--color-text-muted); }
+
+  /* Section divider */
+  .section-divider { border-color: var(--color-border); margin: 32px 0; }
+
+  /* Animate cards in */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .job-card-anim { animation: fadeUp .45s ease both; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ── Hero ──────────────────────────────────────────── -->
+<section class="rec-hero">
+  <div class="container">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <span class="badge badge-red mb-3 px-3 py-2" style="border-radius:20px;font-size:.78rem;">
+          <i class="fa-solid fa-brain me-1"></i> AI-Powered Match
+        </span>
+        <h1 class="fw-bold mb-3 text-gradient">Your Job Recommendations</h1>
+        <p class="sub mb-4">
+          Personalized job matches for Resume #{{ resume_id }} — ranked by TF-IDF cosine similarity.
+        </p>
+
+        <!-- Stats bar -->
+        <div class="stats-bar">
+          <div class="stat-item">
+            <div class="stat-num">{{ recommendations|length }}</div>
+            <div class="stat-lbl">Matches Found</div>
+          </div>
+          {% if recommendations %}
+          <div class="stat-item">
+            <div class="stat-num">{{ "%.0f"|format(recommendations[0].match_percentage) }}%</div>
+            <div class="stat-lbl">Top Match</div>
+          </div>
+          <div class="stat-item">
+            {% set avg = (recommendations | map(attribute='match_percentage') | list | sum) / recommendations|length %}
+            <div class="stat-num">{{ "%.0f"|format(avg) }}%</div>
+            <div class="stat-lbl">Avg Match</div>
+          </div>
+          {% set high_count = recommendations | selectattr('match_percentage', 'ge', 70) | list | length %}
+          <div class="stat-item">
+            <div class="stat-num">{{ high_count }}</div>
+            <div class="stat-lbl">High Confidence</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      <div class="col-lg-5 text-lg-end d-none d-lg-block">
+        <i class="fa-solid fa-briefcase text-accent" style="font-size:7rem; opacity:.08;"></i>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Main Content ──────────────────────────────────── -->
+<section class="py-5" style="background: var(--color-bg-secondary); min-height:60vh;">
+  <div class="container">
+
+    <!-- Filter Bar -->
+    <form method="GET" action="" class="filter-bar mb-4" id="filterForm">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label text-muted-body small mb-1">Search Skills / Keywords</label>
+          <input type="text" name="skills" class="form-control"
+                 placeholder="e.g. Python, React, SQL"
+                 value="{{ filters.get('skills', '')|join(', ') if filters.get('skills') else '' }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label text-muted-body small mb-1">Location</label>
+          <input type="text" name="location" class="form-control"
+                 placeholder="e.g. Remote, Mumbai"
+                 value="{{ filters.get('location', '') }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label text-muted-body small mb-1">Max Results</label>
+          <select name="limit" class="form-select">
+            <option value="5"  {% if filters.get('limit')==5  %}selected{% endif %}>5</option>
+            <option value="10" {% if not filters.get('limit') or filters.get('limit')==10 %}selected{% endif %}>10</option>
+            <option value="20" {% if filters.get('limit')==20 %}selected{% endif %}>20</option>
+            <option value="50" {% if filters.get('limit')==50 %}selected{% endif %}>50</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label text-muted-body small mb-1">Sort By</label>
+          <select class="form-select" id="sortSelect">
+            <option value="match">Match %</option>
+            <option value="confidence">Confidence</option>
+            <option value="title">Title A–Z</option>
+          </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+          <button type="submit" class="btn btn-filter flex-grow-1">
+            <i class="fa-solid fa-filter me-1"></i> Apply
+          </button>
+          <a href="{{ url_for('recommendation.recommend_jobs_page', resume_id=resume_id) }}"
+             class="btn btn-clear">
+            <i class="fa-solid fa-xmark"></i>
+          </a>
+        </div>
+      </div>
+    </form>
+
+    <div class="row g-4">
+
+      <!-- ── Job Cards Column ───────── -->
+      <div class="col-lg-8">
+
+        {% if recommendations %}
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <p class="mb-0 text-muted-body small">
+            Showing <strong class="text-heading">{{ recommendations|length }}</strong> recommendations
+          </p>
+          <span class="badge badge-green" style="font-size:.74rem;">
+          <i class="fa-solid fa-brain me-1"></i> TF-IDF · Cosine Similarity
+          </span>
+        </div>
+
+        <div id="jobGrid" class="row g-4">
+          {% for rec in recommendations %}
+          {% set pct = rec.match_percentage %}
+          {% set conf = rec.confidence %}
+          {% set ring_color = 'var(--color-success)' if pct >= 70 else ('var(--color-warning)' if pct >= 40 else 'var(--color-danger)') %}
+          {% set tier = 'high' if pct >= 70 else ('mid' if pct >= 40 else 'low') %}
+          {% set circumference = 163.4 %}
+          {% set dash = (pct / 100 * circumference)|round(1) %}
+
+          <div class="col-md-6 job-card-anim" style="animation-delay:{{ loop.index0 * 0.07 }}s;"
+               data-match="{{ pct }}" data-confidence="{{ conf }}" data-title="{{ rec.title }}">
+            <div class="job-card h-100">
+
+              <!-- Rank Badge -->
+              <div class="rank-badge {% if loop.index == 1 %}rank-1{% elif loop.index == 2 %}rank-2{% elif loop.index == 3 %}rank-3{% else %}rank-other{% endif %}">
+                {% if loop.index == 1 %}<i class="fa-solid fa-trophy"></i>
+                {% elif loop.index == 2 %}#2
+                {% elif loop.index == 3 %}#3
+                {% else %}#{{ loop.index }}{% endif %}
+              </div>
+
+              <!-- Match Ring + Title -->
+              <div class="match-ring-wrap">
+                <div class="match-ring ring-{{ tier }}">
+                  <svg width="62" height="62" viewBox="0 0 62 62">
+                    <circle cx="31" cy="31" r="26" fill="none" stroke="var(--color-border-light)" stroke-width="5"/>
+                    <circle cx="31" cy="31" r="26" fill="none"
+                            stroke="{{ ring_color }}" stroke-width="5"
+                            stroke-linecap="round"
+                            stroke-dasharray="{{ dash }} {{ circumference }}"
+                            style="transition:stroke-dasharray 1s ease;"/>
+                  </svg>
+                  <span class="val" style="font-size:.75rem;">{{ "%.0f"|format(pct) }}%</span>
+                </div>
+                <div class="match-meta">
+                  <h5 class="pe-5 text-heading">{{ rec.title }}</h5>
+                  <small>Job ID #{{ rec.job_id }}</small>
+                </div>
+              </div>
+
+              <!-- Match Bar -->
+              <div class="match-bar-wrap">
+                <div class="match-bar-label">
+                  <span>Match Score</span><span>{{ "%.1f"|format(pct) }}%</span>
+                </div>
+                <div class="match-bar">
+                  <div class="match-bar-fill {{ tier }}" style="width:{{ pct }}%;"></div>
+                </div>
+              </div>
+
+              <!-- Confidence -->
+              <div class="mb-3">
+                <span class="confidence-chip {{ tier }}">
+                  <i class="fa-solid fa-shield-halved"></i>
+                  Confidence: {{ "%.1f"|format(conf) }}%
+                </span>
+              </div>
+
+              <!-- Description -->
+              {% if rec.description %}
+              <p class="job-desc">{{ rec.description }}</p>
+              {% endif %}
+
+              <!-- Skills -->
+              {% if rec.required_skills %}
+              <div class="mt-3">
+                {% for skill in rec.required_skills.split(',') %}
+                {% if skill.strip() %}
+                <span class="skill-tag">{{ skill.strip() }}</span>
+                {% endif %}
+                {% endfor %}
+              </div>
+              {% endif %}
+
+              <!-- CTA -->
+              <a href="{{ url_for('recommendation.job_match_detail', resume_id=resume_id, job_id=rec.job_id) }}"
+                 class="btn btn-view-job mt-auto">
+                <i class="fa-solid fa-circle-arrow-right me-1"></i> View Match Details
+              </a>
+
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        {% else %}
+        <!-- Empty State -->
+        <div class="empty-state">
+          <i class="fa-solid fa-magnifying-glass icon"></i>
+          <h4>No Recommendations Found</h4>
+          <p class="mb-4">
+            {% if filters %}
+            Try adjusting your filters or clearing them to see all available matches.
+            {% else %}
+            Make sure your resume has been parsed and that there are jobs in the database.
+            {% endif %}
+          </p>
+          <a href="{{ url_for('recommendation.recommend_jobs_page', resume_id=resume_id) }}"
+             class="btn btn-primary btn-glow">
+            <i class="fa-solid fa-rotate-left me-1"></i> Reset &amp; Try Again
+          </a>
+        </div>
+        {% endif %}
+
+      </div><!-- /col-lg-8 -->
+
+      <!-- ── Analytics Sidebar ──────── -->
+      <div class="col-lg-4">
+
+        <!-- Resume Info Card -->
+        <div class="analytics-card mb-4">
+          <h6><i class="fa-solid fa-file-lines me-1"></i> Resume Info</h6>
+          <div class="d-flex align-items-center gap-3">
+            <div style="width:48px;height:48px;border-radius:12px;background:var(--gradient-brand);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-red);">
+              <i class="fa-solid fa-file-lines text-white fs-5"></i>
+            </div>
+            <div>
+              <div class="text-heading fw-600" style="font-size:.9rem;">Resume #{{ resume_id }}</div>
+              <div class="text-muted-body small">{{ recommendations|length }} jobs matched</div>
+            </div>
+          </div>
+          <hr class="section-divider my-3">
+          <a href="{{ url_for('recommendation.recommend_jobs_json', resume_id=resume_id) }}"
+             target="_blank"
+             class="btn btn-clear w-100 text-center" style="display:block;">
+            <i class="fa-solid fa-code me-1"></i> View JSON API
+          </a>
+        </div>
+
+        {% if recommendations %}
+        <!-- Match Distribution -->
+        <div class="analytics-card mb-4">
+          <h6><i class="fa-solid fa-chart-line me-1"></i> Match Distribution</h6>
+          {% set high = recommendations | selectattr('match_percentage', 'ge', 70) | list | length %}
+          {% set mid  = recommendations | selectattr('match_percentage', 'ge', 40) | selectattr('match_percentage', 'lt', 70) | list | length %}
+          {% set low  = recommendations | selectattr('match_percentage', 'lt', 40) | list | length %}
+          {% set total = recommendations | length %}
+
+          <div class="dist-row">
+            <span class="dist-label">High ≥70%</span>
+            <div class="dist-bar"><div class="dist-fill" style="width:{{ (high/total*100)|round }}%;background:linear-gradient(90deg,var(--color-success),#22c55e);"></div></div>
+            <span class="dist-count">{{ high }}</span>
+          </div>
+          <div class="dist-row">
+            <span class="dist-label">Mid 40–70%</span>
+            <div class="dist-bar"><div class="dist-fill" style="width:{{ (mid/total*100)|round }}%;background:linear-gradient(90deg,var(--color-warning),#fbbf24);"></div></div>
+            <span class="dist-count">{{ mid }}</span>
+          </div>
+          <div class="dist-row">
+            <span class="dist-label">Low &lt;40%</span>
+            <div class="dist-bar"><div class="dist-fill" style="width:{{ (low/total*100)|round }}%;background:linear-gradient(90deg,var(--color-danger),#ef4444);"></div></div>
+            <span class="dist-count">{{ low }}</span>
+          </div>
+
+          <hr class="section-divider my-3">
+          <!-- Score summary -->
+          {% set scores = recommendations | map(attribute='match_percentage') | list %}
+          <div class="row text-center g-0">
+            <div class="col-4">
+              <div class="stat-num" style="font-size:1.3rem;">{{ "%.1f"|format(scores|max) }}%</div>
+              <div class="stat-lbl">Best</div>
+            </div>
+            <div class="col-4">
+              <div class="stat-num" style="font-size:1.3rem;">{{ "%.1f"|format((scores|sum)/(scores|length)) }}%</div>
+              <div class="stat-lbl">Avg</div>
+            </div>
+            <div class="col-4">
+              <div class="stat-num" style="font-size:1.3rem;">{{ "%.1f"|format(scores|min) }}%</div>
+              <div class="stat-lbl">Min</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Skills Required -->
+        <div class="analytics-card mb-4">
+          <h6><i class="fa-solid fa-tags me-1"></i> Top Required Skills</h6>
+          {% set all_skills = [] %}
+          {% for rec in recommendations %}
+            {% if rec.required_skills %}
+              {% for s in rec.required_skills.split(',') %}
+                {% if s.strip() %}{% set _ = all_skills.append(s.strip()) %}{% endif %}
+              {% endfor %}
+            {% endif %}
+          {% endfor %}
+          {% if all_skills %}
+            {% for skill in all_skills[:12] %}
+            <span class="skill-tag">{{ skill }}</span>
+            {% endfor %}
+          {% else %}
+          <p class="text-muted-body small mb-0">No skill data available.</p>
+          {% endif %}
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="analytics-card">
+          <h6><i class="fa-solid fa-bolt me-1"></i> Quick Actions</h6>
+          <div class="d-grid gap-2">
+            <a href="{{ url_for('uploads.my_resumes') }}"
+               class="btn btn-clear text-start">
+              <i class="fa-solid fa-file-lines me-2"></i> My Resumes
+            </a>
+            <a href="{{ url_for('auth.dashboard') }}"
+               class="btn btn-clear text-start">
+              <i class="fa-solid fa-gauge-high me-2"></i> Dashboard
+            </a>
+            <a href="{{ url_for('uploads.upload') }}"
+               class="btn btn-filter text-start">
+              <i class="fa-solid fa-cloud-arrow-up me-2"></i> Upload New Resume
+            </a>
+          </div>
+        </div>
+        {% endif %}
+
+      </div><!-- /col-lg-4 -->
+
+    </div><!-- /row -->
+  </div><!-- /container -->
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+/* ── Client-side sort ─────────────────────────── */
+document.getElementById('sortSelect')?.addEventListener('change', function () {
+  const grid  = document.getElementById('jobGrid');
+  if (!grid) return;
+  const cards = [...grid.querySelectorAll('[data-match]')];
+  const by    = this.value;
+
+  cards.sort((a, b) => {
+    if (by === 'match')      return +b.dataset.match      - +a.dataset.match;
+    if (by === 'confidence') return +b.dataset.confidence - +a.dataset.confidence;
+    if (by === 'title')      return a.dataset.title.localeCompare(b.dataset.title);
+    return 0;
+  });
+  cards.forEach(c => grid.appendChild(c));
+});
+
+/* ── Animate progress bars on scroll ─────────── */
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.querySelectorAll('.match-bar-fill').forEach(bar => {
+        const w = bar.style.width;
+        bar.style.width = '0';
+        requestAnimationFrame(() => { bar.style.width = w; });
+      });
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.15 });
+
+document.querySelectorAll('.job-card').forEach(card => observer.observe(card));
+</script>
+{% endblock %}

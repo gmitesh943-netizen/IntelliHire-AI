@@ -1,0 +1,594 @@
+{% extends "base.html" %}
+
+{% block extra_head %}
+<style>
+    .shortlist-card {
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-sm);
+        transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+        position: relative;
+        overflow: hidden;
+    }
+    .shortlist-card:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-xl);
+        border-color: var(--color-primary);
+    }
+    .shortlist-card-glow {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: var(--gradient-brand);
+    }
+    .contact-badge {
+        font-size: 0.8rem;
+        background: var(--color-bg-secondary);
+        border: 1px solid var(--color-border);
+        color: var(--color-text-body);
+        padding: 5px 10px;
+        border-radius: 20px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        transition: all var(--transition-fast) ease;
+    }
+    .contact-badge:hover {
+        background: var(--color-primary-subtle);
+        border-color: var(--color-primary);
+        color: var(--color-primary);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-hero py-5">
+    <div class="container pt-5 mt-4">
+        <!-- Top header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 animate-fade-up">
+            <div>
+                <span class="section-label text-accent fw-bold text-uppercase tracking-wider" style="font-size: 0.8rem;">Hiring Pipeline</span>
+                <h1 class="page-title mb-1 text-gradient">Shortlisted Candidates</h1>
+                <p class="page-desc mb-0 text-muted-body">
+                    Leaderboard candidates qualifying auto-shortlist parameters (&ge;70%) or manual selection.
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('candidate_ranking.ranking_dashboard') }}" class="btn btn-outline-primary">
+                    <i class="fa-solid fa-arrow-left me-2"></i>Full Leaderboard
+                </a>
+            </div>
+        </div>
+
+        <!-- Job and Stats Panel -->
+        <div class="row g-4 mb-5 animate-fade-up">
+            <!-- Selector Dropdown -->
+            <div class="col-lg-6">
+                <div class="card card-premium h-100">
+                    <div class="card-body p-4 d-flex flex-column justify-content-center">
+                        <form method="GET" action="{{ url_for('candidate_ranking.shortlisted_candidates') }}">
+                            <label for="job_id" class="form-label text-muted small text-uppercase tracking-wider">Filter Pipeline By Position</label>
+                            <select name="job_id" id="job_id" class="form-select mb-0" onchange="this.form.submit()">
+                                <option value="global" {% if selected_job_id == 'global' %}selected{% endif %}>Global (All Shortlists)</option>
+                                {% for j in jobs %}
+                                    <option value="{{ j.id }}" {% if selected_job_id == j.id|string %}selected{% endif %}>{{ j.title }}</option>
+                                {% endfor %}
+                            </select>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats: Total -->
+            <div class="col-sm-6 col-lg-3">
+                <div class="card card-premium h-100">
+                    <div class="card-body p-4 d-flex align-items-center gap-3">
+                        <div class="dash-card-icon bg-success-soft" style="width: 50px; height: 50px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: var(--color-success); background-color: var(--color-success-bg);">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                        <div>
+                            <p class="text-muted-body text-uppercase tracking-wider mb-0" style="font-size: 0.7rem; font-weight: 600;">Shortlisted</p>
+                            <h3 class="h3 font-weight-bold text-heading mb-0 font-monospace">{{ total_shortlisted }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats: Avg Score -->
+            <div class="col-sm-6 col-lg-3">
+                <div class="card card-premium h-100">
+                    <div class="card-body p-4 d-flex align-items-center gap-3">
+                        <div class="dash-card-icon bg-primary-soft" style="width: 50px; height: 50px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: var(--color-primary); background-color: var(--color-primary-subtle);">
+                            <i class="fa-solid fa-chart-line"></i>
+                        </div>
+                        <div>
+                            <p class="text-muted-body text-uppercase tracking-wider mb-0" style="font-size: 0.7rem; font-weight: 600;">Average Score</p>
+                            <h3 class="h3 font-weight-bold text-heading mb-0 font-monospace">{{ avg_score }}%</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Shortlist Card Grid -->
+        <div class="row g-4 animate-fade-up delay-1">
+            {% if rankings %}
+                {% for r in rankings %}
+                <div class="col-lg-6 shortlist-candidate-card" id="ranking-card-{{ r.id }}">
+                    <div class="card shortlist-card h-100">
+                        <div class="shortlist-card-glow"></div>
+                        <div class="card-body p-4">
+                            <!-- Name and Ranking fit -->
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                                <div>
+                                    <h4 class="h5 text-heading mb-1 fw-bold">{{ r.resume.profile.name or r.resume.user.full_name }}</h4>
+                                    <span class="badge badge-red" style="font-size: 0.7rem;">Rank #{{ r.rank }}</span>
+                                    {% if active_job %}
+                                        <span class="badge badge-grey ms-1" style="font-size: 0.7rem;">{{ active_job.title }}</span>
+                                    {% else %}
+                                        <span class="badge badge-grey ms-1" style="font-size: 0.7rem;">{{ r.job.title if r.job else 'Global' }}</span>
+                                    {% endif %}
+                                </div>
+                                <div class="text-end">
+                                    <span class="text-accent fw-extrabold h4 font-monospace mb-0">{{ r.total_score }}%</span>
+                                    <div class="text-muted-body text-uppercase" style="font-size:0.6rem;">Overall Match</div>
+                                </div>
+                            </div>
+
+                            <!-- Skills preview -->
+                            <div class="mb-4">
+                                <span class="text-muted-body text-uppercase tracking-wider d-block mb-2" style="font-size:0.65rem; font-weight: 600;">Top Tech Skills</span>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% set skills_list = r.resume.skills.limit(5).all() %}
+                                    {% if skills_list %}
+                                        {% for s in skills_list %}
+                                            <span class="badge badge-grey font-monospace" style="font-size: 0.75rem;">{{ s.skill_name }}</span>
+                                        {% endfor %}
+                                        {% if r.resume.skills.count() > 5 %}
+                                            <span class="badge badge-grey text-muted" style="font-size: 0.75rem;">+{{ r.resume.skills.count() - 5 }} more</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted small">No extracted skills.</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Profile metadata & details -->
+                            <div class="row g-3 mb-4 text-muted-body small" style="font-size: 0.85rem; border-top: 1px solid var(--color-border); padding-top: 15px;">
+                                <div class="col-6">
+                                    <i class="fa-solid fa-briefcase me-2 text-accent"></i><strong>Exp:</strong> {{ r.resume.profile.experience or 0 }} years
+                                </div>
+                                <div class="col-6">
+                                    <i class="fa-solid fa-graduation-cap me-2 text-accent"></i><strong>Edu:</strong> {{ r.resume.profile.education or 'Not Listed' | truncate(25) }}
+                                </div>
+                                <div class="col-12 text-truncate">
+                                    <i class="fa-solid fa-envelope me-2 text-accent"></i>{{ r.resume.profile.email or r.resume.user.email }}
+                                </div>
+                            </div>
+
+                            <!-- Action buttons -->
+                            <div class="d-flex justify-content-between align-items-center gap-2 border-top border-custom pt-3 mt-2">
+                                <div class="d-flex gap-1">
+                                    {% if r.resume.profile.email or r.resume.user.email %}
+                                        <a href="mailto:{{ r.resume.profile.email or r.resume.user.email }}" class="contact-badge" title="Send Email">
+                                            <i class="fa-solid fa-envelope me-1"></i>Email
+                                        </a>
+                                    {% endif %}
+                                    {% if r.resume.profile.phone %}
+                                        <a href="tel:{{ r.resume.profile.phone }}" class="contact-badge" title="Call Candidate">
+                                            <i class="fa-solid fa-phone me-1"></i>Call
+                                        </a>
+                                    {% endif %}
+                                </div>
+
+                                 <div class="d-flex gap-2">
+                                     <!-- Actions Dropdown -->
+                                     <div class="dropdown">
+                                         <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                             <i class="fa-solid fa-comments me-1"></i>Contact
+                                         </button>
+                                         <ul class="dropdown-menu">
+                                             <li>
+                                                 <button class="dropdown-item" onclick="openInterviewModal({{ r.id }}, '{{ (r.resume.profile.name or r.resume.user.full_name) | replace('\'', '\\\'') }}', '{{ (r.job.title if r.job else 'General Role') | replace('\'', '\\\'') }}')">
+                                                     <i class="fa-solid fa-calendar-check me-2"></i>Schedule Interview
+                                                 </button>
+                                             </li>
+                                             <li>
+                                                 <button class="dropdown-item" onclick="openOfferModal({{ r.id }}, '{{ (r.resume.profile.name or r.resume.user.full_name) | replace('\'', '\\\'') }}', '{{ (r.job.title if r.job else 'General Role') | replace('\'', '\\\'') }}')">
+                                                     <i class="fa-solid fa-award me-2"></i>Send Job Offer
+                                                 </button>
+                                             </li>
+                                             <li><hr class="dropdown-divider"></li>
+                                             <li>
+                                                 <button class="dropdown-item text-danger" onclick="openRejectModal({{ r.id }}, '{{ (r.resume.profile.name or r.resume.user.full_name) | replace('\'', '\\\'') }}')">
+                                                     <i class="fa-solid fa-circle-xmark me-2"></i>Reject Candidate
+                                                 </button>
+                                             </li>
+                                         </ul>
+                                     </div>
+
+                                     <a href="{{ url_for('parser.candidate_profile', resume_id=r.resume_id) }}" class="btn btn-sm btn-secondary">
+                                         <i class="fa-solid fa-user me-1"></i>Profile
+                                     </a>
+                                     <button class="btn btn-sm btn-outline-danger" 
+                                             onclick="removeFromShortlist(this, {{ r.id }})" 
+                                             title="Remove from shortlist">
+                                         <i class="fa-solid fa-user-xmark"></i>
+                                     </button>
+                                 </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-12 text-center py-5">
+                    <div class="card card-premium py-5">
+                        <div class="card-body">
+                            <div class="text-muted-body mb-3" style="font-size: 3rem;"><i class="fa-solid fa-bookmark"></i></div>
+                            <h3 class="h5 text-heading mb-2">No Shortlisted Candidates</h3>
+                            <p class="text-muted-body small mx-auto mb-0" style="max-width: 450px;">
+                                Candidates are automatically shortlisted when their overall match score is &ge;70%. You can also manually shortlist candidates from the dashboard.
+                            </p>
+                            <a href="{{ url_for('candidate_ranking.ranking_dashboard') }}" class="btn btn-primary btn-glow mt-4">
+                                <i class="fa-solid fa-chart-column me-2"></i>Go to Leaderboard
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Interview Modal -->
+<div class="modal fade" id="interviewModal" tabindex="-1" aria-labelledby="interviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content card-glass" style="border: 1px solid var(--color-border);">
+            <div class="modal-header border-custom">
+                <h5 class="modal-title text-heading" id="interviewModalLabel"><i class="fa-solid fa-calendar-check me-2 text-accent"></i>Schedule Interview</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="interviewForm">
+                    <input type="hidden" id="interviewRankingId">
+                    <p class="small text-muted-body">Scheduling interview for <strong class="text-heading" id="interviewCandidateName"></strong> for the position <strong class="text-heading" id="interviewJobRole"></strong>.</p>
+                    
+                    <div class="mb-3">
+                        <label for="interviewDate" class="form-label text-muted-body small text-uppercase tracking-wider">Interview Date</label>
+                        <input type="date" class="form-control" id="interviewDate" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="interviewTime" class="form-label text-muted-body small text-uppercase tracking-wider">Interview Time</label>
+                        <input type="time" class="form-control" id="interviewTime" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="interviewLink" class="form-label text-muted-body small text-uppercase tracking-wider">Meeting Link (e.g. Zoom / Teams)</label>
+                        <input type="url" class="form-control" id="interviewLink" placeholder="https://zoom.us/j/1234567890">
+                    </div>
+                    <div class="mb-3">
+                        <label for="interviewNotes" class="form-label text-muted-body small text-uppercase tracking-wider">Instructions / Agenda (Optional)</label>
+                        <textarea class="form-control" id="interviewNotes" rows="3" placeholder="Technical review session. We will cover coding challenges and previous experience."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-custom">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitInterviewInvite()">Send Invitation</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Offer Modal -->
+<div class="modal fade" id="offerModal" tabindex="-1" aria-labelledby="offerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content card-glass" style="border: 1px solid var(--color-border);">
+            <div class="modal-header border-custom">
+                <h5 class="modal-title text-heading" id="offerModalLabel"><i class="fa-solid fa-award me-2 text-accent"></i>Send Job Offer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="offerForm">
+                    <input type="hidden" id="offerRankingId">
+                    <p class="small text-muted-body">Extending job offer to <strong class="text-heading" id="offerCandidateName"></strong> for <strong class="text-heading" id="offerJobRole"></strong>.</p>
+                    
+                    <div class="mb-3">
+                        <label for="offerSalary" class="form-label text-muted-body small text-uppercase tracking-wider">Compensation Package</label>
+                        <input type="text" class="form-control" id="offerSalary" placeholder="e.g. $110,000 USD / year" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="offerStartDate" class="form-label text-muted-body small text-uppercase tracking-wider">Start Date</label>
+                        <input type="date" class="form-control" id="offerStartDate" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="offerReplyBy" class="form-label text-muted-body small text-uppercase tracking-wider">Offer Validity / Reply By (Optional)</label>
+                        <input type="date" class="form-control" id="offerReplyBy">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-custom">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitOfferLetter()">Send Offer Letter</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Rejection Modal -->
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content card-glass" style="border: 1px solid var(--color-border);">
+            <div class="modal-header border-custom">
+                <h5 class="modal-title text-danger" id="rejectModalLabel"><i class="fa-solid fa-triangle-exclamation me-2"></i>Confirm Rejection</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="rejectRankingId">
+                <p class="text-heading">Are you sure you want to reject <strong class="text-danger" id="rejectCandidateName"></strong>?</p>
+                <p class="small text-muted-body mb-0">This will automatically send a professional email informing the candidate of the decision, and remove them from the shortlisted dashboard.</p>
+            </div>
+            <div class="modal-footer border-custom">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" onclick="submitRejection()">Confirm Rejection</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast notifications -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1055">
+    <div id="liveToast" class="toast align-items-center text-white border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="toastMessage">
+                Shortlist updated.
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function removeFromShortlist(button, rankingId) {
+        button.disabled = true;
+        
+        fetch(`/candidate-ranking/toggle-shortlist/${rankingId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            button.disabled = false;
+            if (data.success && !data.is_shortlisted) {
+                // Animate removal of candidate card from UI
+                const card = document.getElementById(`ranking-card-${rankingId}`);
+                if (card) {
+                    card.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                    card.style.opacity = '0';
+                    card.style.transform = 'scale(0.9)';
+                    setTimeout(() => {
+                        card.remove();
+                        // If all cards are removed, refresh to show empty state
+                        const remaining = document.querySelectorAll('.shortlist-candidate-card');
+                        if (remaining.length === 0) {
+                            window.location.reload();
+                        }
+                    }, 300);
+                }
+                showToast("Candidate removed from shortlist.", "success");
+            } else {
+                showToast("Error updating shortlist: " + data.message, "danger");
+            }
+        })
+        .catch(err => {
+            button.disabled = false;
+            showToast("Connection error", "danger");
+            console.error(err);
+        });
+    }
+
+    // Modal references and triggers
+    let interviewModalObj, offerModalObj, rejectModalObj;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        interviewModalObj = new bootstrap.Modal(document.getElementById('interviewModal'));
+        offerModalObj = new bootstrap.Modal(document.getElementById('offerModal'));
+        rejectModalObj = new bootstrap.Modal(document.getElementById('rejectModal'));
+    });
+
+    function openInterviewModal(rankingId, name, role) {
+        document.getElementById('interviewRankingId').value = rankingId;
+        document.getElementById('interviewCandidateName').textContent = name;
+        document.getElementById('interviewJobRole').textContent = role;
+        
+        // Reset form inputs
+        document.getElementById('interviewDate').value = '';
+        document.getElementById('interviewTime').value = '';
+        document.getElementById('interviewLink').value = '';
+        document.getElementById('interviewNotes').value = '';
+        
+        interviewModalObj.show();
+    }
+
+    function openOfferModal(rankingId, name, role) {
+        document.getElementById('offerRankingId').value = rankingId;
+        document.getElementById('offerCandidateName').textContent = name;
+        document.getElementById('offerJobRole').textContent = role;
+        
+        // Reset form inputs
+        document.getElementById('offerSalary').value = '';
+        document.getElementById('offerStartDate').value = '';
+        document.getElementById('offerReplyBy').value = '';
+        
+        offerModalObj.show();
+    }
+
+    function openRejectModal(rankingId, name) {
+        document.getElementById('rejectRankingId').value = rankingId;
+        document.getElementById('rejectCandidateName').textContent = name;
+        
+        rejectModalObj.show();
+    }
+
+    function submitInterviewInvite() {
+        const rankingId = document.getElementById('interviewRankingId').value;
+        const date = document.getElementById('interviewDate').value;
+        const time = document.getElementById('interviewTime').value;
+        const link = document.getElementById('interviewLink').value;
+        const notes = document.getElementById('interviewNotes').value;
+
+        if (!date || !time) {
+            showToast("Interview date and time are required.", "danger");
+            return;
+        }
+
+        const btn = document.querySelector('#interviewModal .btn-primary');
+        const originalText = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Dispatching...';
+
+        fetch(`/admin/candidates/invite-interview/${rankingId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ date, time, link, notes })
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            interviewModalObj.hide();
+            if (data.success) {
+                showToast(data.message, "success");
+            } else {
+                showToast(data.message, "danger");
+            }
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            interviewModalObj.hide();
+            showToast("Connection/server error occurred.", "danger");
+            console.error(err);
+        });
+    }
+
+    function submitOfferLetter() {
+        const rankingId = document.getElementById('offerRankingId').value;
+        const salary = document.getElementById('offerSalary').value;
+        const startDate = document.getElementById('offerStartDate').value;
+        const replyBy = document.getElementById('offerReplyBy').value;
+
+        if (!salary || !startDate) {
+            showToast("Compensation and start date are required.", "danger");
+            return;
+        }
+
+        const btn = document.querySelector('#offerModal .btn-primary');
+        const originalText = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Dispatching...';
+
+        fetch(`/admin/candidates/send-offer/${rankingId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ salary, start_date: startDate, reply_by: replyBy })
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            offerModalObj.hide();
+            if (data.success) {
+                showToast(data.message, "success");
+            } else {
+                showToast(data.message, "danger");
+            }
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            offerModalObj.hide();
+            showToast("Connection/server error occurred.", "danger");
+            console.error(err);
+        });
+    }
+
+    function submitRejection() {
+        const rankingId = document.getElementById('rejectRankingId').value;
+        
+        const btn = document.querySelector('#rejectModal .btn-danger');
+        const originalText = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...';
+
+        fetch(`/admin/candidates/reject/${rankingId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            rejectModalObj.hide();
+            if (data.success) {
+                // Animate card removal
+                const card = document.getElementById(`ranking-card-${rankingId}`);
+                if (card) {
+                    card.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                    card.style.opacity = '0';
+                    card.style.transform = 'scale(0.9)';
+                    setTimeout(() => {
+                        card.remove();
+                        const remaining = document.querySelectorAll('.shortlist-candidate-card');
+                        if (remaining.length === 0) {
+                            window.location.reload();
+                        }
+                    }, 300);
+                }
+                showToast(data.message, "success");
+            } else {
+                showToast(data.message, "danger");
+            }
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            rejectModalObj.hide();
+            showToast("Connection/server error occurred.", "danger");
+            console.error(err);
+        });
+    }
+
+    function showToast(message, type) {
+        const toastEl = document.getElementById('liveToast');
+        const toastMsg = document.getElementById('toastMessage');
+        
+        toastEl.className = 'toast align-items-center text-white border-0';
+        if (type === 'success') {
+            toastEl.classList.add('bg-success');
+        } else if (type === 'danger') {
+            toastEl.classList.add('bg-danger');
+        } else {
+            toastEl.classList.add('bg-info');
+        }
+        
+        toastMsg.textContent = message;
+        
+        const toast = new bootstrap.Toast(toastEl, { delay: 4000 });
+        toast.show();
+    }
+</script>
+{% endblock %}

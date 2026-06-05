@@ -1,0 +1,25 @@
+{% extends "email/email_base.html" %}
+
+{% block title %}Congratulations! You've been shortlisted!{% endblock %}
+
+{% block content %}
+<h2>Great News, {{ candidate_name }}!</h2>
+<p>We are thrilled to inform you that your profile has been <span class="text-highlight">shortlisted</span> for the position of <span class="text-white"><strong>{{ job_title }}</strong></span> at our company.</p>
+
+<p>Our recruitment team has reviewed your application, skills, and background, and we believe you could be a fantastic fit for this role. We are currently coordinating the next steps in our hiring process.</p>
+
+<div class="callout-box">
+    <p><strong>What's next?</strong></p>
+    <p style="margin-top: 8px;">Keep an eye on your inbox! One of our hiring managers will contact you shortly to schedule an initial interview. In the meantime, you can log in to your candidate dashboard to track your application progress.</p>
+</div>
+
+<div class="btn-container">
+    <a href="{{ dashboard_url }}" class="btn-action">Go to Candidate Dashboard</a>
+</div>
+
+<p>Thank you for your interest in joining our team. We look forward to speaking with you soon!</p>
+
+<p>Best regards,<br>
+<strong class="text-white">The Hiring Team</strong><br>
+IntelliHire AI</p>
+{% endblock %}

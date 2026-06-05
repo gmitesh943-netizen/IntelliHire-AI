@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block title %}Skills Analysis – {{ resume.file_name }} | {{ app_name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .skills-hero {
+    background: var(--gradient-hero);
+    padding: 100px 0 40px;
+    border-bottom: 1px solid var(--color-border);
+    position: relative;
+  }
+  .skills-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 70% 30%, var(--color-primary-glow) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  
+  /* Dynamic Soft Badge colors based on design system */
+  .bg-success-soft {
+    background: var(--color-success-bg) !important;
+    color: var(--color-success) !important;
+  }
+  .bg-info-soft {
+    background: var(--color-primary-subtle) !important;
+    color: var(--color-primary) !important;
+  }
+  .bg-warning-soft {
+    background: var(--color-warning-bg) !important;
+    color: var(--color-warning) !important;
+  }
+  .bg-secondary-soft {
+    background: var(--color-bg-tertiary) !important;
+    color: var(--color-text-muted) !important;
+  }
+  
+  /* Override default bootstrap theme backgrounds to match design system colors */
+  .bg-success {
+    background-color: var(--color-success) !important;
+    color: #ffffff !important;
+  }
+  .bg-info {
+    background-color: var(--color-primary) !important;
+    color: #ffffff !important;
+  }
+  .bg-warning {
+    background-color: var(--color-warning) !important;
+    color: #ffffff !important;
+  }
+  .bg-secondary {
+    background-color: var(--color-text-muted) !important;
+    color: #ffffff !important;
+  }
+
+  /* Skill Card Visuals */
+  .skill-card {
+    border-radius: var(--radius-lg);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid var(--color-border) !important;
+    background: var(--color-surface);
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .skill-card:hover {
+    transform: translateY(-8px);
+    border-color: var(--color-primary) !important;
+    box-shadow: var(--shadow-xl);
+  }
+
+  .skill-icon-box {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+  }
+
+  /* Glow Behind Cards */
+  .skill-accent-glow {
+    position: absolute;
+    top: -40px;
+    right: -40px;
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    filter: blur(40px);
+    opacity: 0.08;
+    pointer-events: none;
+    transition: transform 0.4s ease, opacity 0.4s ease;
+  }
+
+  .skill-card:hover .skill-accent-glow {
+    transform: scale(1.5);
+    opacity: 0.18;
+  }
+
+  /* Progress bar transition */
+  .progress-bar-fill {
+    box-shadow: 0 0 8px currentColor;
+    background-color: currentColor;
+  }
+
+  /* Filters Active State Styling */
+  .filter-btn {
+    transition: all 0.2s ease;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg-secondary);
+    color: var(--color-text-body);
+    font-weight: 600;
+    font-size: 0.8rem;
+    padding: 6px 14px;
+    border-radius: 20px;
+  }
+  .filter-btn:hover {
+    transform: translateY(-1px);
+    background: var(--color-bg-tertiary);
+    color: var(--color-text);
+  }
+  .filter-btn.active {
+    background: var(--gradient-brand);
+    color: white !important;
+    border-color: var(--color-primary);
+    box-shadow: var(--shadow-red);
+  }
+  
+  .parsing-status-badge {
+    padding: 6px 12px;
+    font-weight: 600;
+    font-size: 0.78rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="skills-hero">
+    <div class="container">
+        <!-- Header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3 mb-4 animate-fade-up">
+            <div>
+                <span class="section-label text-accent fw-bold text-uppercase tracking-wider" style="font-size: 0.8rem;">NLP Analysis Dashboard</span>
+                <h1 class="page-title mb-2 text-gradient">Extracted Skills: {{ resume.file_name }}</h1>
+                <p class="page-desc mb-3 text-muted-body">
+                    Extracted using advanced spaCy NLP & Named Entity Recognition (NER).
+                </p>
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                    {% set stat_color = 'green' if status_class == 'success' else ('red' if status_class == 'danger' else ('yellow' if status_class == 'warning' else 'grey')) %}
+                    <span class="badge badge-{{ stat_color }} parsing-status-badge">
+                        <i class="fa-solid fa-microchip me-1"></i>Extraction Status: {{ status_label }}
+                    </span>
+                    {% if skills %}
+                    <span class="badge badge-grey parsing-status-badge">
+                        <i class="fa-solid fa-tags me-1"></i>{{ skills|length }} Technologies Detected
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('parser.extract_skills', resume_id=resume.id) }}" class="btn btn-outline-primary">
+                    <i class="fa-solid fa-rotate me-2"></i>Re-run Extraction
+                </a>
+                <a href="{{ url_for('parser.resume_preview', resume_id=resume.id) }}" class="btn btn-secondary">
+                    <i class="fa-solid fa-file-lines me-2"></i>Resume Preview
+                </a>
+            </div>
+        </div>
+
+        {% if not skills %}
+        <!-- Empty State -->
+        <div class="card card-premium py-5 px-4 text-center my-4 animate-fade-up">
+            <div class="card-body">
+                <div class="feature-icon mx-auto mb-4" style="width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-primary-subtle); color: var(--color-primary); font-size: 2rem;">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </div>
+                <h2 class="h4 mb-3 text-heading">No Target Technologies Detected</h2>
+                <p class="text-muted-body mx-auto mb-4" style="max-width: 500px;">
+                    We scanned this resume but couldn't detect any of our target technologies (Python, React, SQL, Kubernetes, etc.) with sufficient confidence.
+                </p>
+                <div class="d-flex justify-content-center gap-3">
+                    <a href="{{ url_for('parser.extract_skills', resume_id=resume.id) }}" class="btn btn-primary btn-glow px-4">
+                        <i class="fa-solid fa-bolt me-2"></i>Trigger Extraction Scan
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        
+        <!-- Filter Controls & Top Insights -->
+        <div class="row g-4 mb-4 animate-fade-up">
+            <!-- Filter Bar -->
+            <div class="col-12">
+                <div class="card card-premium py-2 px-3">
+                    <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3 p-1">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="text-accent small font-weight-bold text-uppercase tracking-wider me-2" style="font-size: 0.75rem;">Filter Tiers:</span>
+                            <button class="btn filter-btn active" onclick="filterSkills('all')">All</button>
+                            <button class="btn filter-btn" onclick="filterSkills('Expert')">Expert (80%+)</button>
+                            <button class="btn filter-btn" onclick="filterSkills('Advanced')">Advanced (65%+)</button>
+                            <button class="btn filter-btn" onclick="filterSkills('Intermediate')">Intermediate (50%+)</button>
+                            <button class="btn filter-btn" onclick="filterSkills('Beginner')">Beginner (&lt;50%)</button>
+                        </div>
+                        <div class="text-muted-body small text-end">
+                            <i class="fa-solid fa-circle-info me-1"></i>Confidence is calculated by occurrences and semantic context.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Skills Grid -->
+        <div class="row g-4 row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4 animate-fade-up" id="skillsGrid">
+            {% for skill in skills %}
+            <div class="col skill-card-wrapper" data-tier="{{ skill.tier }}">
+                <div class="card skill-card h-100">
+                    <!-- Glassy Background Accent Glow -->
+                    <div class="skill-accent-glow bg-{{ skill.badge_class }}"></div>
+                    
+                    <div class="card-body p-4 d-flex flex-column justify-content-between position-relative z-index-1" style="z-index: 1;">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <!-- Tech Specific Icons -->
+                                <div class="skill-icon-box bg-{{ skill.badge_class }}-soft">
+                                    {% if skill.name == 'Python' %}
+                                        <i class="fa-solid fa-code text-accent"></i>
+                                    {% elif skill.name == 'Java' %}
+                                        <i class="fa-solid fa-mug-hot text-accent"></i>
+                                    {% elif skill.name == 'SQL' %}
+                                        <i class="fa-solid fa-database text-accent"></i>
+                                    {% elif skill.name == 'Flask' %}
+                                        <i class="fa-solid fa-fire text-accent"></i>
+                                    {% elif skill.name == 'Django' %}
+                                        <i class="fa-solid fa-file-code text-accent"></i>
+                                    {% elif skill.name == 'React' %}
+                                        <i class="fa-solid fa-atom text-accent"></i>
+                                    {% elif skill.name == 'Machine Learning' %}
+                                        <i class="fa-solid fa-brain text-accent"></i>
+                                    {% elif skill.name == 'Deep Learning' %}
+                                        <i class="fa-solid fa-microchip text-accent"></i>
+                                    {% elif skill.name == 'AWS' %}
+                                        <i class="fa-solid fa-cloud text-accent"></i>
+                                    {% elif skill.name == 'Docker' %}
+                                        <i class="fa-solid fa-box text-accent"></i>
+                                    {% elif skill.name == 'Kubernetes' %}
+                                        <i class="fa-solid fa-diagram-project text-accent"></i>
+                                    {% else %}
+                                        <i class="fa-solid fa-gear text-accent"></i>
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    <h3 class="h5 mb-0 text-heading fw-bold">{{ skill.name }}</h3>
+                                    <span class="badge bg-{{ skill.badge_class }} role-badge mt-1">{{ skill.tier }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Progress Section -->
+                        <div class="mt-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted-body small text-uppercase tracking-wider" style="font-size: 0.7rem; font-weight: 600;">Confidence Score</span>
+                                <span class="text-heading fw-bold h6 mb-0">{{ skill.percentage }}%</span>
+                            </div>
+                            <div class="progress rounded-pill overflow-hidden" style="height: 8px;">
+                                <div class="progress-bar progress-bar-fill rounded-pill" 
+                                     style="width: 0%; height: 100%; transition: width 1.5s cubic-bezier(0.1, 0.8, 0.25, 1); width: {{ skill.percentage }}%; color: var(--color-{{ skill.badge_class if skill.badge_class != 'info' else 'primary' }});"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function filterSkills(tier) {
+        // Toggle Active Button
+        const buttons = document.querySelectorAll('.filter-btn');
+        buttons.forEach(btn => btn.classList.remove('active'));
+        
+        // Find which button triggered and make active
+        const eventBtn = event.currentTarget;
+        eventBtn.classList.add('active');
+
+        // Filter cards
+        const cards = document.querySelectorAll('.skill-card-wrapper');
+        cards.forEach(card => {
+            if (tier === 'all' || card.getAttribute('data-tier') === tier) {
+                card.style.display = 'block';
+                // Add fade-in animation
+                card.style.opacity = '0';
+                setTimeout(() => {
+                    card.style.opacity = '1';
+                    card.style.transition = 'opacity 0.3s ease';
+                }, 50);
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="IntelliHire AI - Intelligent recruitment powered by machine learning">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}{{ page_title }} | {{ app_name }}{% endblock %}</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Design System -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Theme init (prevents flash of wrong theme) -->
+    <script>
+        (function() {
+            var t = localStorage.getItem('intellihire_theme') ||
+                (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+    <!-- ── Navbar ───────────────────────────────────────────────────────── -->
+    <nav class="navbar navbar-expand-lg fixed-top" id="mainNavbar">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('index') }}">
+                <span class="brand-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                <span>{{ app_name }}</span>
+            </a>
+
+            <div class="d-flex align-items-center gap-2 gap-lg-0 order-lg-last">
+                <!-- Dark Mode Toggle -->
+                <button id="themeToggle" class="btn-icon ms-1" title="Toggle theme" aria-label="Toggle theme">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+
+                <button class="navbar-toggler border-0 ms-1" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#navbarMain" aria-controls="navbarMain"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+            </div>
+
+            <div class="collapse navbar-collapse" id="navbarMain">
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-0 py-2 py-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}"
+                           href="{{ url_for('index') }}">Home</a>
+                    </li>
+
+                    {% if current_user %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'uploads.upload' %}active{% endif %}"
+                           href="{{ url_for('uploads.upload') }}">
+                            <i class="fa-solid fa-cloud-arrow-up me-1"></i>Upload
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'uploads.my_resumes' %}active{% endif %}"
+                           href="{{ url_for('uploads.my_resumes') }}"><i class="fa-solid fa-file-lines me-1"></i>My Resumes</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'interview' in request.endpoint %}active{% endif %}"
+                           href="{{ url_for('interview.history') }}">
+                            <i class="fa-solid fa-calendar-check me-1"></i>Interviews
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'chatbot' in request.endpoint %}active{% endif %}"
+                           href="{{ url_for('chatbot.index') }}">
+                            <i class="fa-solid fa-brain me-1"></i>AI Chat
+                        </a>
+                    </li>
+                    {% if current_user and current_user.role == 'admin' %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.blueprint and 'admin' in request.blueprint %}active{% endif %}"
+                           href="{{ url_for('admin.dashboard') }}">
+                            <i class="fa-solid fa-shield-halved me-1"></i>Admin
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    <!-- User dropdown -->
+                    <li class="nav-item dropdown ms-lg-2">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#"
+                           id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="user-avatar">{{ current_user.full_name[0]|upper }}</span>
+                            <span class="d-none d-lg-inline fw-semibold" style="font-size:0.875rem; color:var(--color-text);">{{ current_user.full_name.split()[0] }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                            <li class="dropdown-header d-flex align-items-center gap-2 py-2">
+                                <span class="user-avatar" style="width:28px;height:28px;font-size:0.75rem;">{{ current_user.full_name[0]|upper }}</span>
+                                <div>
+                                    <div style="font-size:0.82rem;font-weight:600;color:var(--color-text);">{{ current_user.full_name }}</div>
+                                    <div style="font-size:0.75rem;color:var(--color-text-muted);">{{ current_user.email }}</div>
+                                </div>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ url_for('auth.dashboard') }}">
+                                <i class="fa-solid fa-gauge-high me-2"></i>Dashboard
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('uploads.my_resumes') }}">
+                                <i class="fa-solid fa-file-lines me-2"></i>My Resumes
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('interview.history') }}">
+                                <i class="fa-solid fa-calendar-check me-2"></i>AI Interviews
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('chatbot.index') }}">
+                                <i class="fa-solid fa-brain me-2"></i>AI Assistant
+                            </a></li>
+                            {% if current_user and current_user.role == 'admin' %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ url_for('admin.dashboard') }}">
+                                <i class="fa-solid fa-shield-halved me-2"></i>Admin Portal
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('candidate_ranking.ranking_dashboard') }}">
+                                <i class="fa-solid fa-chart-column me-2"></i>Leaderboard
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('candidate_ranking.shortlisted_candidates') }}">
+                                <i class="fa-solid fa-star me-2"></i>Shortlisted
+                            </a></li>
+                            {% endif %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form action="{{ url_for('auth.logout') }}" method="POST" class="m-0">
+                                    {{ csrf_input()|safe }}
+                                    <button type="submit" class="dropdown-item text-danger">
+                                        <i class="fa-solid fa-right-from-bracket me-2"></i>Logout
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <!-- Guest nav -->
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'auth.login' %}active{% endif %}"
+                           href="{{ url_for('auth.login') }}">Login</a>
+                    </li>
+                    <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
+                        <a class="btn btn-primary btn-nav-cta {% if request.endpoint == 'auth.register' %}active{% endif %}"
+                           href="{{ url_for('auth.register') }}">Get Started</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ── Flash Messages ───────────────────────────────────────────────── -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container" aria-live="polite">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show"
+                         role="alert">
+                        {% if category == 'success' %}<i class="fa-solid fa-circle-check me-2"></i>
+                        {% elif category == 'danger' %}<i class="fa-solid fa-circle-xmark me-2"></i>
+                        {% elif category == 'warning' %}<i class="fa-solid fa-triangle-exclamation me-2"></i>
+                        {% else %}<i class="fa-solid fa-circle-info me-2"></i>{% endif %}
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- ── Main Content ─────────────────────────────────────────────────── -->
+    <main class="flex-grow-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- ── Footer ───────────────────────────────────────────────────────── -->
+    <footer class="site-footer mt-auto">
+        <div class="container">
+            <div class="row g-4 py-5">
+                <div class="col-lg-4">
+                    <a class="footer-brand d-flex align-items-center gap-2 mb-3" href="{{ url_for('index') }}">
+                        <span class="brand-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                        <span>{{ app_name }}</span>
+                    </a>
+                    <p class="footer-desc">
+                        AI-driven hiring platform that matches talent to opportunity with precision and speed.
+                    </p>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <h6 class="footer-heading">Product</h6>
+                    <ul class="footer-links list-unstyled">
+                        <li><a href="{{ url_for('uploads.upload') }}">Upload Resume</a></li>
+                        <li><a href="{{ url_for('uploads.my_resumes') }}">My Resumes</a></li>
+                        <li><a href="{{ url_for('auth.dashboard') }}">Dashboard</a></li>
+                        <li><a href="{{ url_for('chatbot.index') }}">AI Assistant</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <h6 class="footer-heading">Account</h6>
+                    <ul class="footer-links list-unstyled">
+                        {% if current_user %}
+                        <li><a href="{{ url_for('auth.dashboard') }}">My Dashboard</a></li>
+                        <li><a href="{{ url_for('interview.history') }}">Interviews</a></li>
+                        <li>
+                            <form action="{{ url_for('auth.logout') }}" method="POST" class="m-0">
+                                {{ csrf_input()|safe }}
+                                <button type="submit" class="dropdown-item">Logout</button>
+                            </form>
+                        </li>
+                        {% else %}
+                        <li><a href="{{ url_for('auth.login') }}">Login</a></li>
+                        <li><a href="{{ url_for('auth.register') }}">Register</a></li>
+                        <li><a href="{{ url_for('auth.admin_login') }}">Admin Login</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+                <div class="col-md-4 col-lg-4">
+                    <h6 class="footer-heading">IntelliHire AI</h6>
+                    <p class="footer-desc small">
+                        Built for modern recruiting teams. Reduce time-to-hire without sacrificing quality.
+                    </p>
+                    <div class="footer-social d-flex gap-3 mt-3">
+                        <a href="#" aria-label="LinkedIn"><i class="fa-brands fa-linkedin"></i></a>
+                        <a href="#" aria-label="Twitter"><i class="fa-brands fa-x-twitter"></i></a>
+                        <a href="#" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom d-flex flex-column flex-md-row justify-content-between align-items-center py-3">
+                <p class="mb-0">&copy; {{ current_year }} {{ app_name }}. All rights reserved.</p>
+                <div class="d-flex gap-3 mt-2 mt-md-0">
+                    <a href="#" style="color:rgba(255,255,255,0.45);font-size:0.8rem;">Privacy</a>
+                    <a href="#" style="color:rgba(255,255,255,0.45);font-size:0.8rem;">Terms</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+            crossorigin="anonymous"></script>
+    <script src="{{ url_for('static', filename='js/security.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

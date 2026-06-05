@@ -1,0 +1,204 @@
+{% extends "admin/base.html" %}
+
+{% block content %}
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="admin-kpi-card animate-fade-up" style="--kpi-color:#dc2626;--kpi-bg:#fee2e2;">
+            <div>
+                <div class="admin-kpi-value" data-target="{{ total_candidates }}">{{ total_candidates }}</div>
+                <div class="admin-kpi-label">Total Candidates</div>
+            </div>
+            <div class="admin-kpi-icon"><i class="fa-solid fa-users"></i></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="admin-kpi-card animate-fade-up delay-1" style="--kpi-color:#16a34a;--kpi-bg:#dcfce7;">
+            <div>
+                <div class="admin-kpi-value" data-target="{{ total_resumes }}">{{ total_resumes }}</div>
+                <div class="admin-kpi-label">Total Resumes</div>
+            </div>
+            <div class="admin-kpi-icon"><i class="fa-solid fa-file-lines"></i></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="admin-kpi-card animate-fade-up delay-2" style="--kpi-color:#d97706;--kpi-bg:#fef3c7;">
+            <div>
+                <div class="admin-kpi-value" data-target="{{ total_jobs }}">{{ total_jobs }}</div>
+                <div class="admin-kpi-label">Job Postings</div>
+            </div>
+            <div class="admin-kpi-icon"><i class="fa-solid fa-briefcase"></i></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="admin-kpi-card animate-fade-up delay-3" style="--kpi-color:#2563eb;--kpi-bg:#dbeafe;">
+            <div>
+                <div class="admin-kpi-value">{{ avg_score }}%</div>
+                <div class="admin-kpi-label">Avg Match Score</div>
+            </div>
+            <div class="admin-kpi-icon"><i class="fa-solid fa-sparkles"></i></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Recent Uploads -->
+    <div class="col-lg-8">
+        <div class="admin-table-card mb-4">
+            <div class="admin-table-header">
+                <h5><i class="fa-solid fa-cloud-arrow-up text-accent me-2"></i>Recent Uploads</h5>
+                <a href="{{ url_for('admin.resumes') }}" class="btn btn-secondary btn-sm">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-premium align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>#ID</th>
+                            <th>Candidate</th>
+                            <th>File</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if recent_resumes %}
+                            {% for resume in recent_resumes %}
+                            <tr>
+                                <td><span style="font-size:0.8rem;color:var(--color-text-muted);">#{{ resume.id }}</span></td>
+                                <td>
+                                    <div style="font-weight:600;font-size:0.875rem;color:var(--color-text);">{{ resume.profile.name if resume.profile else 'Extracting...' }}</div>
+                                    <div style="font-size:0.75rem;color:var(--color-text-muted);">{{ resume.profile.email if resume.profile else '—' }}</div>
+                                </td>
+                                <td>
+                                    <span style="font-size:0.8rem;color:var(--color-text-muted);">{{ resume.file_name|truncate(30) }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge {% if resume.parsing_status == 'completed' %}badge-green{% elif resume.parsing_status == 'failed' %}badge-red{% else %}badge-yellow{% endif %}">
+                                        {{ resume.parsing_status|capitalize }}
+                                    </span>
+                                </td>
+                                <td style="font-size:0.8rem;color:var(--color-text-muted);">{{ resume.uploaded_at.strftime('%b %d, %Y') }}</td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                        <tr><td colspan="5" class="text-center py-4" style="color:var(--color-text-muted);">No resumes uploaded yet.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Recent Jobs -->
+        <div class="admin-table-card">
+            <div class="admin-table-header">
+                <h5><i class="fa-solid fa-briefcase text-accent me-2"></i>Recent Jobs</h5>
+                <a href="{{ url_for('admin.jobs') }}" class="btn btn-secondary btn-sm">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-premium align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Job Title</th>
+                            <th>Required Skills</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if recent_jobs %}
+                            {% for job in recent_jobs %}
+                            <tr>
+                                <td style="font-weight:600;font-size:0.875rem;color:var(--color-text);">{{ job.title }}</td>
+                                <td style="max-width:260px;">
+                                    <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.8rem;color:var(--color-text-muted);">{{ job.required_skills }}</div>
+                                </td>
+                                <td style="font-size:0.8rem;color:var(--color-text-muted);">{{ job.created_at.strftime('%b %d, %Y') }}</td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                        <tr><td colspan="3" class="text-center py-4" style="color:var(--color-text-muted);">No jobs created yet.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="col-lg-4">
+        <!-- System Metrics -->
+        <div class="admin-table-card mb-4">
+            <div class="admin-table-header">
+                <h5><i class="fa-solid fa-heart-pulse text-accent me-2"></i>System Health</h5>
+                <span class="badge badge-green"><i class="fa-solid fa-circle me-1" style="font-size:0.5rem;"></i>Operational</span>
+            </div>
+            <div class="p-4 d-flex flex-column gap-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span style="font-size:0.85rem;color:var(--color-text-muted);">Database</span>
+                    <span class="badge badge-green">Healthy</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span style="font-size:0.85rem;color:var(--color-text-muted);">Engine</span>
+                    <span style="font-size:0.875rem;font-weight:700;color:var(--color-text);">{{ db_engine }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span style="font-size:0.85rem;color:var(--color-text-muted);">Uploads Size</span>
+                    <span style="font-size:0.875rem;font-weight:700;color:var(--color-text);">{{ uploads_size_mb }} MB</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span style="font-size:0.85rem;color:var(--color-text-muted);">Shortlisted</span>
+                    <span class="badge badge-red">{{ shortlist_count }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="admin-table-card mb-4">
+            <div class="admin-table-header">
+                <h5><i class="fa-solid fa-bolt text-accent me-2"></i>Quick Actions</h5>
+            </div>
+            <div class="p-3 d-flex flex-column gap-2">
+                <a href="{{ url_for('admin.candidates') }}" class="btn btn-secondary w-100 text-start">
+                    <i class="fa-solid fa-users me-2 text-accent"></i>View All Candidates
+                </a>
+                <a href="{{ url_for('admin.analytics') }}" class="btn btn-secondary w-100 text-start">
+                    <i class="fa-solid fa-chart-line me-2 text-accent"></i>Analytics Dashboard
+                </a>
+                <a href="{{ url_for('admin.search_candidates_page') }}" class="btn btn-secondary w-100 text-start">
+                    <i class="fa-solid fa-magnifying-glass me-2 text-accent"></i>Search Candidates
+                </a>
+                <a href="{{ url_for('admin.jobs') }}" class="btn btn-primary w-100 text-start">
+                    <i class="fa-solid fa-plus me-2"></i>Add New Job
+                </a>
+            </div>
+        </div>
+
+        <!-- Recent Registrations -->
+        <div class="admin-table-card">
+            <div class="admin-table-header">
+                <h5><i class="fa-solid fa-user-plus text-accent me-2"></i>New Users</h5>
+                <a href="{{ url_for('admin.users') }}" class="btn btn-secondary btn-sm">View All</a>
+            </div>
+            <div class="p-3 d-flex flex-column gap-3">
+                {% if recent_users %}
+                    {% for r_user in recent_users %}
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-2">
+                            <div style="width:34px;height:34px;background:var(--gradient-brand);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;color:white;flex-shrink:0;">
+                                {{ r_user.full_name[0]|upper }}
+                            </div>
+                            <div>
+                                <div style="font-size:0.82rem;font-weight:600;color:var(--color-text);">{{ r_user.full_name }}</div>
+                                <div style="font-size:0.72rem;color:var(--color-text-muted);">{{ r_user.email }}</div>
+                            </div>
+                        </div>
+                        <span class="badge {% if r_user.role == 'admin' %}badge-red{% else %}badge-grey{% endif %}">{{ r_user.role }}</span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-center py-2 mb-0" style="color:var(--color-text-muted);font-size:0.85rem;">No users registered yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

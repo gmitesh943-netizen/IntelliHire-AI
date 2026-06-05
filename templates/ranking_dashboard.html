@@ -1,0 +1,391 @@
+{% extends "base.html" %}
+
+{% block extra_head %}
+<style>
+    /* Premium custom styling for Leaderboard dashboard */
+    .leaderboard-table {
+        border-collapse: separate;
+        border-spacing: 0 10px;
+    }
+    .leaderboard-row {
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .leaderboard-row:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+        background: var(--color-primary-subtle);
+    }
+    .leaderboard-row td {
+        border: none;
+        padding: 18px 12px;
+        vertical-align: middle;
+        color: var(--color-text-body);
+    }
+    .leaderboard-row td:first-child {
+        border-top-left-radius: 8px;
+        border-bottom-left-radius: 8px;
+    }
+    .leaderboard-row td:last-child {
+        border-top-right-radius: 8px;
+        border-bottom-right-radius: 8px;
+    }
+    .rank-badge {
+        width: 38px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-weight: 800;
+        font-size: 1.1rem;
+    }
+    .rank-gold {
+        background: linear-gradient(135deg, #ffd700 0%, #b8860b 100%);
+        color: #000;
+        box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+    }
+    .rank-silver {
+        background: linear-gradient(135deg, #c0c0c0 0%, #808080 100%);
+        color: #000;
+        box-shadow: 0 0 15px rgba(192, 192, 192, 0.3);
+    }
+    .rank-bronze {
+        background: linear-gradient(135deg, #cd7f32 0%, #8b4513 100%);
+        color: #fff;
+        box-shadow: 0 0 15px rgba(205, 127, 50, 0.3);
+    }
+    .rank-normal {
+        background: var(--color-bg-secondary);
+        border: 1px solid var(--color-border);
+        color: var(--color-text-body);
+    }
+    .metric-progress {
+        height: 6px;
+        border-radius: 3px;
+        background: var(--color-bg-tertiary);
+        overflow: hidden;
+    }
+    .metric-progress-bar {
+        background: var(--gradient-brand);
+        border-radius: 3px;
+    }
+    .shortlist-btn {
+        transition: all 0.2s ease;
+    }
+    .shortlisted-active {
+        background-color: var(--color-success) !important;
+        border-color: var(--color-success) !important;
+        color: white !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-hero py-5">
+    <div class="container pt-5 mt-4">
+        <!-- Top header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-5 animate-fade-up">
+            <div>
+                <span class="section-label">HR Evaluation Center</span>
+                <h1 class="page-title mb-1 text-gradient">Candidate Leaderboard</h1>
+                <p class="page-desc mb-0">
+                    Weighted suitability ranking engine & automated shortlisting hub.
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('candidate_ranking.shortlisted_candidates') }}" class="btn btn-primary btn-glow">
+                    <i class="fa-solid fa-star me-2"></i>Shortlisted Leaders
+                </a>
+            </div>
+        </div>
+
+        <!-- Metric weighting info card -->
+        <div class="card card-glass border-0 mb-4 animate-fade-up">
+            <div class="card-body p-4">
+                <div class="row align-items-center">
+                    <div class="col-lg-3 border-end border-secondary-subtle pe-lg-4 mb-3 mb-lg-0">
+                        <h4 class="h5 mb-2"><i class="fa-solid fa-gear text-accent me-2"></i>Ranking Weights</h4>
+                        <p class="text-muted-body small mb-0">The system calculates scores using a multi-criteria decision algorithm:</p>
+                    </div>
+                    <div class="col-lg-9 ps-lg-4">
+                        <div class="row g-2 text-center text-md-start">
+                            <div class="col-md-2 col-4">
+                                <span class="badge bg-dark-soft border border-secondary text-white w-100 p-2 d-block">
+                                    <strong class="text-accent">30%</strong><br><small class="text-muted text-uppercase tracking-wider" style="font-size:0.65rem;">ML Score</small>
+                                </span>
+                            </div>
+                            <div class="col-md-2 col-4">
+                                <span class="badge bg-dark-soft border border-secondary text-white w-100 p-2 d-block">
+                                    <strong class="text-accent">25%</strong><br><small class="text-muted text-uppercase tracking-wider" style="font-size:0.65rem;">Skills Match</small>
+                                </span>
+                            </div>
+                            <div class="col-md-2 col-4">
+                                <span class="badge bg-dark-soft border border-secondary text-white w-100 p-2 d-block">
+                                    <strong class="text-accent">20%</strong><br><small class="text-muted text-uppercase tracking-wider" style="font-size:0.65rem;">ATS Score</small>
+                                </span>
+                            </div>
+                            <div class="col-md-2 col-4">
+                                <span class="badge bg-dark-soft border border-secondary text-white w-100 p-2 d-block">
+                                    <strong class="text-accent">15%</strong><br><small class="text-muted text-uppercase tracking-wider" style="font-size:0.65rem;">Experience</small>
+                                </span>
+                            </div>
+                            <div class="col-md-2 col-4">
+                                <span class="badge bg-dark-soft border border-secondary text-white w-100 p-2 d-block">
+                                    <strong class="text-accent">10%</strong><br><small class="text-muted text-uppercase tracking-wider" style="font-size:0.65rem;">Education</small>
+                                </span>
+                            </div>
+                            <div class="col-md-2 col-4">
+                                <span class="badge bg-success-soft border border-success text-success w-100 p-2 d-block" title="Scores >= 70% automatically get shortlisted">
+                                    <strong class="text-success">&ge;70%</strong><br><small class="text-uppercase tracking-wider" style="font-size:0.65rem; color:#198754;">Auto-Short</small>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="card card-glass border-0 mb-4 animate-fade-up">
+            <div class="card-body p-4">
+                <form method="GET" action="{{ url_for('candidate_ranking.ranking_dashboard') }}" class="row g-3 align-items-end">
+                    <!-- Job select dropdown -->
+                    <div class="col-md-3">
+                        <label for="job_id" class="form-label text-muted small text-uppercase tracking-wider">Select Position</label>
+                        <select name="job_id" id="job_id" class="form-select">
+                            <option value="global" {% if selected_job_id == 'global' %}selected{% endif %}>Global (All Candidates)</option>
+                            {% for j in jobs %}
+                                <option value="{{ j.id }}" {% if selected_job_id == j.id|string %}selected{% endif %}>{{ j.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Min Experience -->
+                    <div class="col-md-2">
+                        <label for="min_experience" class="form-label text-muted small text-uppercase tracking-wider">Min Experience (Yrs)</label>
+                        <input type="number" name="min_experience" id="min_experience" class="form-control" 
+                               min="0" max="25" placeholder="0" value="{{ filters.min_experience or '' }}">
+                    </div>
+
+                    <!-- Min Overall Score -->
+                    <div class="col-md-2">
+                        <label for="min_score" class="form-label text-muted small text-uppercase tracking-wider">Min Score (%)</label>
+                        <input type="number" name="min_score" id="min_score" class="form-control" 
+                               min="0" max="100" placeholder="e.g. 70" value="{{ filters.min_score or '' }}">
+                    </div>
+
+                    <!-- Shortlist Status -->
+                    <div class="col-md-2">
+                        <label for="status" class="form-label text-muted small text-uppercase tracking-wider">Shortlist Filter</label>
+                        <select name="status" id="status" class="form-select">
+                            <option value="all" {% if filters.status == 'all' %}selected{% endif %}>All Candidates</option>
+                            <option value="shortlisted" {% if filters.status == 'shortlisted' %}selected{% endif %}>Shortlisted Only</option>
+                        </select>
+                    </div>
+
+                    <!-- Sorting -->
+                    <div class="col-md-2">
+                        <label for="sort_by" class="form-label text-muted small text-uppercase tracking-wider">Sort By</label>
+                        <select name="sort_by" id="sort_by" class="form-select">
+                            <option value="total_score" {% if filters.sort_by == 'total_score' %}selected{% endif %}>Overall Score</option>
+                            <option value="ats_score" {% if filters.sort_by == 'ats_score' %}selected{% endif %}>ATS Score</option>
+                            <option value="ml_score" {% if filters.sort_by == 'ml_score' %}selected{% endif %}>ML score</option>
+                            <option value="skills_match" {% if filters.sort_by == 'skills_match' %}selected{% endif %}>Skills Match</option>
+                            <option value="experience" {% if filters.sort_by == 'experience' %}selected{% endif %}>Experience</option>
+                            <option value="rank" {% if filters.sort_by == 'rank' %}selected{% endif %}>Rank</option>
+                        </select>
+                    </div>
+
+                    <!-- Submit / Reset buttons -->
+                    <div class="col-md-1 d-flex gap-2 justify-content-end">
+                        <button type="submit" class="btn btn-primary w-100" title="Apply filters"><i class="fa-solid fa-filter"></i></button>
+                        <a href="{{ url_for('candidate_ranking.ranking_dashboard') }}" class="btn btn-outline-secondary" title="Clear filters"><i class="fa-solid fa-rotate-left"></i></a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Leaderboard Table -->
+        <div class="animate-fade-up delay-1">
+            {% if rankings %}
+                <div class="table-responsive">
+                    <table class="table leaderboard-table">
+                        <thead>
+                            <tr class="text-muted-body text-uppercase tracking-wider" style="font-size: 0.75rem; border-bottom: 1px solid var(--color-border)">
+                                <th style="width: 70px;" class="ps-3">Rank</th>
+                                <th>Candidate</th>
+                                <th style="width: 140px;">Overall Fit</th>
+                                <th class="text-center" style="width: 90px;">ATS</th>
+                                <th class="text-center" style="width: 90px;">ML score</th>
+                                <th class="text-center" style="width: 110px;">Skills Match</th>
+                                <th class="text-center" style="width: 80px;">Exp</th>
+                                <th class="text-center" style="width: 90px;">Edu</th>
+                                <th class="text-end pe-3" style="width: 180px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in rankings %}
+                            <tr class="leaderboard-row">
+                                <td class="ps-3">
+                                    {% if r.rank == 1 %}
+                                        <div class="rank-badge rank-gold" title="1st Place">1</div>
+                                    {% elif r.rank == 2 %}
+                                        <div class="rank-badge rank-silver" title="2nd Place">2</div>
+                                    {% elif r.rank == 3 %}
+                                        <div class="rank-badge rank-bronze" title="3rd Place">3</div>
+                                    {% else %}
+                                        <div class="rank-badge rank-normal">{{ r.rank }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="fw-semibold" style="color: var(--color-text);">{{ r.resume.profile.name or r.resume.user.full_name }}</div>
+                                    <div class="text-muted small" style="font-size: 0.75rem;">
+                                        <i class="fa-solid fa-file-lines me-1"></i>{{ r.resume.file_name }}
+                                        {% if active_job %}
+                                            <span class="badge bg-secondary-soft text-white ms-1" style="color: var(--color-text-body) !important;">{{ active_job.title }}</span>
+                                        {% else %}
+                                            <span class="badge bg-danger-soft text-accent ms-1">Global</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="fw-bold text-accent">{{ r.total_score }}%</span>
+                                    </div>
+                                    <div class="metric-progress">
+                                        <div class="metric-progress-bar" style="width: {{ r.total_score }}%; height: 100%;"></div>
+                                    </div>
+                                </td>
+                                <td class="text-center font-monospace">{{ r.ats_score | int }}%</td>
+                                <td class="text-center font-monospace">{{ r.ml_score | int }}%</td>
+                                <td class="text-center font-monospace">{{ r.skills_match | int }}%</td>
+                                <td class="text-center font-monospace">{{ r.resume.profile.experience or 0 }} yrs</td>
+                                <td class="text-center text-muted font-monospace" style="font-size: 0.85rem;">
+                                    {% set edu = r.education_score %}
+                                    {% if edu >= 90 %}PhD
+                                    {% elif edu >= 70 %}Master
+                                    {% elif edu >= 45 %}Bach.
+                                    {% elif edu >= 20 %}Dipl.
+                                    {% else %}None{% endif %}
+                                </td>
+                                <td class="text-end pe-3">
+                                    <div class="d-flex gap-2 justify-content-end">
+                                        <a href="{{ url_for('parser.candidate_profile', resume_id=r.resume_id) }}" 
+                                           class="btn btn-sm btn-outline-primary" title="View Profile">
+                                            <i class="fa-solid fa-eye"></i>
+                                        </a>
+                                        <button class="btn btn-sm btn-outline-secondary shortlist-btn {% if r.is_shortlisted %}shortlisted-active{% endif %}" 
+                                                onclick="toggleShortlistStatus(this, {{ r.id }})" 
+                                                title="Toggle Shortlist">
+                                            <i class="fa-solid {% if r.is_shortlisted %}fa-star{% else %}fa-plus{% endif %}"></i>
+                                            <span class="ms-1 d-none d-xl-inline">{% if r.is_shortlisted %}Shortlisted{% else %}Shortlist{% endif %}</span>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="card card-glass border-0 text-center py-5">
+                    <div class="card-body">
+                        <div class="text-accent mb-3" style="font-size: 2.5rem;"><i class="fa-solid fa-users"></i></div>
+                        <h3 class="h5 mb-2" style="color: var(--color-text);">No Candidates Ranked</h3>
+                        <p class="text-muted small mx-auto mb-0" style="max-width: 400px;">
+                            Make sure candidates have uploaded resumes, their statuses are 'completed', and you have set up some jobs.
+                        </p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Toast container for notifications -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+    <div id="liveToast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="toastMessage">
+                Shortlisting status updated.
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function toggleShortlistStatus(button, rankingId) {
+        // Disable button to prevent spamming
+        button.disabled = true;
+        
+        fetch(`/candidate-ranking/toggle-shortlist/${rankingId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            button.disabled = false;
+            if (data.success) {
+                // Update button style
+                const icon = button.querySelector('i');
+                const label = button.querySelector('span');
+                
+                if (data.is_shortlisted) {
+                    button.classList.add('shortlisted-active');
+                    if (icon) {
+                        icon.className = 'fa-solid fa-star';
+                    }
+                    if (label) {
+                        label.textContent = 'Shortlisted';
+                    }
+                    showToast("Candidate successfully shortlisted!", "success");
+                } else {
+                    button.classList.remove('shortlisted-active');
+                    if (icon) {
+                        icon.className = 'fa-solid fa-plus';
+                    }
+                    if (label) {
+                        label.textContent = 'Shortlist';
+                    }
+                    showToast("Candidate removed from shortlist.", "info");
+                }
+            } else {
+                showToast("Error: " + data.message, "danger");
+            }
+        })
+        .catch(err => {
+            button.disabled = false;
+            showToast("Network connection error", "danger");
+            console.error(err);
+        });
+    }
+
+    function showToast(message, type) {
+        const toastEl = document.getElementById('liveToast');
+        const toastMsg = document.getElementById('toastMessage');
+        
+        // Update bg color based on toast type
+        toastEl.className = 'toast align-items-center text-white border-0';
+        if (type === 'success') {
+            toastEl.classList.add('bg-success');
+        } else if (type === 'danger') {
+            toastEl.classList.add('bg-danger');
+        } else {
+            toastEl.classList.add('bg-info');
+        }
+        
+        toastMsg.textContent = message;
+        
+        const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
+        toast.show();
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends "admin/base.html" %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <p class="text-muted-body mb-0">Review, recalculate, and manage rank scores and automatic shortlisting records.</p>
+    <form action="{{ url_for('admin.recalculate_recommendations') }}" method="POST" class="d-inline">
+        <button type="submit" class="btn btn-primary"
+                onclick="this.innerHTML='<span class=\'spinner-border spinner-border-sm me-2\'></span>Recalculating...';">
+            <i class="fa-solid fa-rotate me-2"></i>Recalculate Matches
+        </button>
+    </form>
+</div>
+
+<!-- Filter -->
+<div class="admin-table-card mb-4">
+    <div class="p-4">
+        <form method="GET" action="{{ url_for('admin.recommendations') }}" class="row g-3 align-items-end">
+            <div class="col-md-7">
+                <label class="form-label">Filter by Job Posting</label>
+                <select class="form-select" name="job_id" onchange="this.form.submit()">
+                    <option value="all" {% if selected_job_id == 'all' %}selected{% endif %}>All Matches</option>
+                    <option value="global" {% if selected_job_id == 'global' %}selected{% endif %}>Global Leaderboard (No Job)</option>
+                    {% for job in jobs %}
+                    <option value="{{ job.id }}" {% if selected_job_id|string == job.id|string %}selected{% endif %}>{{ job.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-5 d-flex align-items-end">
+                <span style="font-size:0.85rem;color:var(--color-text-muted);">
+                    <i class="fa-solid fa-circle-info me-1"></i>Showing <strong style="color:var(--color-text);">{{ rankings|length }}</strong> scoring records
+                </span>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Rankings Table -->
+<div class="admin-table-card">
+    <div class="admin-table-header">
+        <h5><i class="fa-solid fa-chart-column text-accent me-2"></i>Matching Leaderboard</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-premium align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Candidate</th>
+                    <th>Vacancy</th>
+                    <th>Total Score</th>
+                    <th>Breakdown</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if rankings %}
+                    {% for rank in rankings %}
+                    <tr>
+                        <td>
+                            <div style="width:32px;height:32px;border-radius:50%;background:{% if rank.rank == 1 %}var(--gradient-brand){% elif rank.rank == 2 %}linear-gradient(135deg,#6b7280,#9ca3af){% elif rank.rank == 3 %}linear-gradient(135deg,#d97706,#f59e0b){% else %}var(--color-bg-tertiary){% endif %};display:flex;align-items:center;justify-content:center;font-size:0.78rem;font-weight:800;color:{% if rank.rank <= 3 %}white{% else %}var(--color-text-muted){% endif %};">
+                                {{ rank.rank }}
+                            </div>
+                        </td>
+                        <td>
+                            <div style="font-weight:600;font-size:0.875rem;color:var(--color-text);">{{ rank.resume.profile.name if rank.resume.profile else 'Extracting...' }}</div>
+                            <div style="font-size:0.75rem;color:var(--color-text-muted);">Resume #{{ rank.resume_id }}</div>
+                        </td>
+                        <td>
+                            {% if rank.job %}
+                            <span style="font-weight:600;font-size:0.875rem;color:var(--color-text);">{{ rank.job.title }}</span>
+                            {% else %}
+                            <span style="font-size:0.8rem;color:var(--color-text-muted);"><i class="fa-solid fa-globe me-1"></i>Global</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span style="font-size:1.15rem;font-weight:800;color:var(--color-primary);">{{ rank.total_score }}%</span>
+                        </td>
+                        <td>
+                            <div style="font-size:0.78rem;line-height:1.8;">
+                                <span style="color:var(--color-text-muted);">ATS:</span> <strong style="color:var(--color-primary);">{{ rank.ats_score|int }}%</strong> &nbsp;
+                                <span style="color:var(--color-text-muted);">ML:</span> <strong style="color:var(--color-success);">{{ rank.ml_score|int }}%</strong> &nbsp;
+                                <span style="color:var(--color-text-muted);">Skills:</span> <strong style="color:var(--color-warning);">{{ rank.skills_match|int }}%</strong>
+                            </div>
+                        </td>
+                        <td>
+                            {% if rank.is_shortlisted %}
+                            <span class="badge badge-green"><i class="fa-solid fa-star me-1"></i>Shortlisted</span>
+                            {% else %}
+                            <span class="badge badge-grey">Regular</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <form action="{{ url_for('admin.delete_recommendation', ranking_id=rank.id) }}" method="POST"
+                                  onsubmit="return confirm('Remove this recommendation score record?');" class="m-0">
+                                <button type="submit" class="btn btn-sm" style="background:var(--color-danger-bg);color:var(--color-danger);border:none;" title="Remove">
+                                    <i class="fa-solid fa-circle-xmark me-1"></i>Remove
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-5" style="color:var(--color-text-muted);">
+                        <i class="fa-solid fa-chart-column" style="font-size:2.5rem;display:block;margin-bottom:.75rem;"></i>
+                        No rankings generated. Click 'Recalculate Matches' to process scores.
+                    </td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

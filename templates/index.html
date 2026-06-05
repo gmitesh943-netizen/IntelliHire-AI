@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- ── Hero ─────────────────────────────────────────────────────────── -->
+<section class="hero-section" id="hero">
+    <div class="container position-relative">
+        <div class="row align-items-center min-vh-100 py-5">
+            <!-- Left: Copy -->
+            <div class="col-lg-6 hero-content animate-fade-up">
+                <span class="hero-badge mb-3">
+                    <i class="fa-solid fa-bolt"></i> AI-Powered Recruitment
+                </span>
+                <h1 class="hero-title mb-3">
+                    Hire smarter with<br><span class="text-gradient">IntelliHire AI</span>
+                </h1>
+                <p class="hero-subtitle mb-4">
+                    Parse resumes, score candidates, and surface top talent in seconds —
+                    built for modern recruiting teams that move fast.
+                </p>
+                <div class="d-flex flex-wrap gap-3 mb-5">
+                    <a href="{{ url_for('uploads.upload') }}" class="btn btn-primary btn-lg btn-glow">
+                        <i class="fa-solid fa-cloud-arrow-up me-2"></i>Upload Resume
+                    </a>
+                    <a href="{{ url_for('auth.dashboard') }}" class="btn btn-dark btn-lg">
+                        <i class="fa-solid fa-gauge-high me-2"></i>View Dashboard
+                    </a>
+                </div>
+                <!-- Trust indicators -->
+                <div class="d-flex flex-wrap gap-4" style="font-size:0.82rem;font-weight:600;color:var(--color-text-muted);">
+                    <span><i class="fa-solid fa-shield-halved text-accent me-1"></i>Enterprise-ready</span>
+                    <span><i class="fa-solid fa-brain text-accent me-1"></i>ML-powered matching</span>
+                    <span><i class="fa-solid fa-chart-line text-accent me-1"></i>98% accuracy target</span>
+                </div>
+            </div>
+
+            <!-- Right: Mock Dashboard Card -->
+            <div class="col-lg-6 mt-5 mt-lg-0 animate-fade-up delay-2">
+                <div class="hero-visual">
+                    <div class="hero-mock-header">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="mock-dot"></span>
+                            <span class="mock-title">Candidate Match Score</span>
+                        </div>
+                        <span class="mock-badge">Live</span>
+                    </div>
+                    <div class="hero-mock-chart mb-4">
+                        <div class="mock-bar" style="--h:72%"></div>
+                        <div class="mock-bar" style="--h:85%"></div>
+                        <div class="mock-bar highlight" style="--h:94%"></div>
+                        <div class="mock-bar" style="--h:91%"></div>
+                        <div class="mock-bar" style="--h:68%"></div>
+                        <div class="mock-bar" style="--h:78%"></div>
+                        <div class="mock-bar highlight" style="--h:97%"></div>
+                    </div>
+                    <ul class="hero-mock-list list-unstyled mb-3">
+                        <li><i class="fa-solid fa-circle-check"></i> Skills extracted from PDF in &lt;2s</li>
+                        <li><i class="fa-solid fa-circle-check"></i> Role fit ranked by ML model</li>
+                        <li><i class="fa-solid fa-circle-check"></i> Smart recommendations ready</li>
+                    </ul>
+                    <!-- Mini score row -->
+                    <div class="d-flex justify-content-between pt-3" style="border-top:1px solid var(--color-border-light);">
+                        <div class="text-center">
+                            <div style="font-size:1.1rem;font-weight:800;color:var(--color-primary);">97%</div>
+                            <div style="font-size:0.68rem;color:var(--color-text-muted);">ATS Score</div>
+                        </div>
+                        <div class="text-center">
+                            <div style="font-size:1.1rem;font-weight:800;color:var(--color-success);">94%</div>
+                            <div style="font-size:0.68rem;color:var(--color-text-muted);">ML Score</div>
+                        </div>
+                        <div class="text-center">
+                            <div style="font-size:1.1rem;font-weight:800;color:var(--color-text);">#1</div>
+                            <div style="font-size:0.68rem;color:var(--color-text-muted);">Ranking</div>
+                        </div>
+                        <div class="text-center">
+                            <div style="font-size:0.82rem;font-weight:700;padding:0.2rem 0.6rem;background:var(--color-success-bg);color:var(--color-success);border-radius:var(--radius-full);">Strong Hire</div>
+                            <div style="font-size:0.68rem;color:var(--color-text-muted);margin-top:2px;">Verdict</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── Features ──────────────────────────────────────────────────────── -->
+<section class="py-5" id="features" style="background:var(--color-bg);">
+    <div class="container py-5">
+        <div class="text-center mb-5 animate-on-scroll">
+            <span class="section-label">Features</span>
+            <h2 class="section-title mt-2 mb-3">Everything you need to hire at scale</h2>
+            <p class="section-desc mx-auto">
+                From resume parsing to intelligent recommendations — one platform for your entire hiring workflow.
+            </p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4 animate-on-scroll">
+                <div class="feature-card h-100">
+                    <div class="feature-icon"><i class="fa-solid fa-file-lines"></i></div>
+                    <h3>Smart Resume Parsing</h3>
+                    <p>Extract skills, experience, and education from any format with our NLP pipeline.</p>
+                    <a href="{{ url_for('uploads.upload') }}" class="feature-link">Try upload <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 animate-on-scroll delay-1">
+                <div class="feature-card h-100">
+                    <div class="feature-icon"><i class="fa-solid fa-brain"></i></div>
+                    <h3>ML Candidate Scoring</h3>
+                    <p>Rank applicants against job requirements using trained machine learning models.</p>
+                    <a href="{{ url_for('auth.dashboard') }}" class="feature-link">See dashboard <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 animate-on-scroll delay-2">
+                <div class="feature-card h-100">
+                    <div class="feature-icon"><i class="fa-solid fa-diagram-project"></i></div>
+                    <h3>Role Recommendations</h3>
+                    <p>Surface best-fit roles and candidates with our intelligent recommendation engine.</p>
+                    <a href="{{ url_for('auth.register') }}" class="feature-link">Get started <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 animate-on-scroll">
+                <div class="feature-card h-100">
+                    <div class="feature-icon"><i class="fa-solid fa-gauge-high"></i></div>
+                    <h3>Real-time Dashboard</h3>
+                    <p>Track pipelines, match scores, and hiring metrics in one unified view.</p>
+                    <a href="{{ url_for('auth.login') }}" class="feature-link">Login <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 animate-on-scroll delay-1">
+                <div class="feature-card h-100">
+                    <div class="feature-icon"><i class="fa-solid fa-comments"></i></div>
+                    <h3>AI Interview Coach</h3>
+                    <p>Prepare candidates with an AI-driven mock interview system tailored to the role.</p>
+                    <a href="{{ url_for('auth.register') }}" class="feature-link">Try interviews <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 animate-on-scroll delay-2">
+                <div class="feature-card h-100">
+                    <div class="feature-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                    <h3>Secure &amp; Compliant</h3>
+                    <p>Candidate data protected with enterprise-grade security and privacy best practices.</p>
+                    <a href="{{ url_for('auth.register') }}" class="feature-link">Get started <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── Stats ──────────────────────────────────────────────────────────── -->
+<section class="py-5" id="stats" style="background:var(--color-bg-secondary);">
+    <div class="container py-4">
+        <div class="stats-panel animate-on-scroll">
+            <div class="text-center mb-4">
+                <span class="section-label" style="background:rgba(220,38,38,.15);color:#ef4444;">Platform Metrics</span>
+                <h2 class="mt-2 mb-0" style="color:white;font-size:1.5rem;font-weight:800;">Trusted by modern teams worldwide</h2>
+            </div>
+            <div class="row g-4 text-center">
+                <div class="col-6 col-md-3">
+                    <div class="stat-number" data-target="50000">0</div><span class="stat-suffix">+</span>
+                    <p class="stat-label">Resumes parsed</p>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-number" data-target="1200">0</div><span class="stat-suffix">+</span>
+                    <p class="stat-label">Companies</p>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-number" data-target="98">0</div><span class="stat-suffix">%</span>
+                    <p class="stat-label">Match accuracy</p>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-number" data-target="40">0</div><span class="stat-suffix">%</span>
+                    <p class="stat-label">Faster hiring</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── About ──────────────────────────────────────────────────────────── -->
+<section class="py-5" id="about" style="background:var(--color-bg);">
+    <div class="container py-5">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6 animate-on-scroll">
+                <span class="section-label">About</span>
+                <h2 class="section-title mt-2 mb-3">Built for recruiters who move fast</h2>
+                <p class="section-desc mb-4">
+                    IntelliHire AI combines Flask backend services with machine learning modules
+                    for resume parsing, scoring, and recommendations — helping teams reduce time-to-hire
+                    without sacrificing quality.
+                </p>
+                <ul class="about-list list-unstyled mb-4">
+                    <li><i class="fa-solid fa-circle-check"></i> Modular Python architecture</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Extensible ML pipeline with real scoring</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Candidate-centric, privacy-first design</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Export PDF &amp; Excel reports instantly</li>
+                </ul>
+                <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-glow">
+                    <i class="fa-solid fa-user-plus me-2"></i>Start for free
+                </a>
+            </div>
+            <div class="col-lg-6 animate-on-scroll delay-1">
+                <div class="about-visual rounded-4 overflow-hidden" style="border:1px solid var(--color-border);">
+                    <div class="about-grid">
+                        <div class="about-cell"><i class="fa-solid fa-code"></i><span>Flask API</span></div>
+                        <div class="about-cell"><i class="fa-solid fa-code"></i><span>resume_parser</span></div>
+                        <div class="about-cell"><i class="fa-solid fa-cubes"></i><span>ml_model</span></div>
+                        <div class="about-cell"><i class="fa-solid fa-database"></i><span>Database</span></div>
+                        <div class="about-cell"><i class="fa-solid fa-chart-column"></i><span>analytics</span></div>
+                        <div class="about-cell"><i class="fa-solid fa-comments"></i><span>AI Interview</span></div>
+                        <div class="about-cell"><i class="fa-solid fa-file-pdf"></i><span>PDF Export</span></div>
+                        <div class="about-cell"><i class="fa-solid fa-brain"></i><span>AI Chat</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── CTA Strip ──────────────────────────────────────────────────────── -->
+<section class="py-5" style="background:var(--gradient-dark-strip);">
+    <div class="container py-3 text-center animate-on-scroll">
+        <h2 style="color:white;font-size:2rem;font-weight:800;margin-bottom:0.75rem;">
+            Ready to modernize your hiring?
+        </h2>
+        <p style="color:rgba(255,255,255,0.7);margin-bottom:2rem;font-size:1.05rem;">
+            Join thousands of recruiters using AI to find the best candidates faster.
+        </p>
+        <div class="d-flex flex-wrap justify-content-center gap-3">
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg btn-glow">
+                <i class="fa-solid fa-user-plus me-2"></i>Get Started Free
+            </a>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-lg" style="background:rgba(255,255,255,0.1);color:white;border:1px solid rgba(255,255,255,0.2);">
+                <i class="fa-solid fa-right-to-bracket me-2"></i>Sign In
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

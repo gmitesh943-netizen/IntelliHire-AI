@@ -1,0 +1,138 @@
+{% extends "admin/base.html" %}
+
+{% block content %}
+<p class="text-muted-body mb-4">Monitor database record statistics, verify file system integrity, and trigger maintenance tasks.</p>
+
+<div class="row g-4">
+    <!-- Database Stats -->
+    <div class="col-lg-6">
+        <div class="admin-table-card mb-4">
+            <div class="admin-table-header">
+                <h5><i class="fa-solid fa-database text-accent me-2"></i>Database Statistics</h5>
+            </div>
+            <div class="p-0">
+                <table class="table table-premium align-middle mb-0">
+                    <tbody>
+                        {% set stats = [
+                            ('User Profiles', counts.users, 'fa-solid fa-user-circle', '#dc2626', '#fee2e2'),
+                            ('Uploaded Resumes', counts.resumes, 'fa-solid fa-file-lines', '#16a34a', '#dcfce7'),
+                            ('Extracted Skills', counts.skills, 'fa-solid fa-screwdriver-wrench', '#2563eb', '#dbeafe'),
+                            ('Active Vacancies', counts.jobs, 'fa-solid fa-briefcase', '#d97706', '#fef3c7'),
+                            ('ML Scores', counts.scores, 'fa-solid fa-sparkles', '#dc2626', '#fee2e2'),
+                            ('Job Matches', counts.rankings, 'fa-solid fa-star', '#16a34a', '#dcfce7'),
+                            ('History Logs', counts.history, 'fa-solid fa-clock-rotate-left', '#6b7280', '#f3f4f6'),
+                        ] %}
+                        {% for label, val, icon, color, bg in stats %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span style="width:28px;height:28px;background:{{ bg }};border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;color:{{ color }};flex-shrink:0;">
+                                        <i class="bi {{ icon }}"></i>
+                                    </span>
+                                    <span style="font-size:0.875rem;color:var(--color-text-body);">{{ label }}</span>
+                                </div>
+                            </td>
+                            <td class="text-end">
+                                <span style="font-size:1rem;font-weight:800;color:var(--color-text);">{{ val }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Environment Config -->
+        <div class="admin-table-card">
+            <div class="admin-table-header">
+                <h5><i class="fa-solid fa-shield-halved text-accent me-2"></i>Environment Config</h5>
+            </div>
+            <div class="p-4 d-flex flex-column gap-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span style="font-size:0.85rem;color:var(--color-text-muted);">Admin Seed Configured</span>
+                    <span style="font-size:0.875rem;font-weight:700;color:var(--color-text);">{{ admin_email_configured }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span style="font-size:0.85rem;color:var(--color-text-muted);">Database URL Configured</span>
+                    <span style="font-size:0.875rem;font-weight:700;color:var(--color-text);">{{ db_uri_configured }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span style="font-size:0.85rem;color:var(--color-text-muted);">Upload Limit</span>
+                    <span class="badge badge-blue">16 MB</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Maintenance Tasks -->
+    <div class="col-lg-6">
+        <div class="admin-table-card">
+            <div class="admin-table-header">
+                <h5><i class="fa-solid fa-screwdriver-wrench text-accent me-2"></i>Administrative Utilities</h5>
+            </div>
+            <div class="p-4 d-flex flex-column gap-4">
+
+                <!-- Recalculate Rankings -->
+                <div class="pb-4" style="border-bottom:1px solid var(--color-border);">
+                    <div class="d-flex align-items-start gap-3">
+                        <div style="width:42px;height:42px;background:var(--color-primary-light);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:var(--color-primary);flex-shrink:0;">
+                            <i class="fa-solid fa-rotate"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div style="font-weight:700;font-size:0.9rem;color:var(--color-text);margin-bottom:4px;">Recalculate Ranking Indices</div>
+                            <p style="font-size:0.8rem;color:var(--color-text-muted);margin-bottom:0.75rem;">Force ranking algorithm to refresh match scores and shortlists for all vacancies.</p>
+                            <form action="{{ url_for('admin.cleanup_database') }}" method="POST">
+                                <input type="hidden" name="action" value="sync">
+                                <button type="submit" class="btn btn-secondary btn-sm"
+                                        onclick="this.innerHTML='<span class=\'spinner-border spinner-border-sm me-1\'></span>Synchronizing...';">
+                                    <i class="fa-solid fa-rotate me-1"></i>Synchronize Rankings
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seed Jobs -->
+                <div class="pb-4" style="border-bottom:1px solid var(--color-border);">
+                    <div class="d-flex align-items-start gap-3">
+                        <div style="width:42px;height:42px;background:var(--color-warning-bg);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:var(--color-warning);flex-shrink:0;">
+                            <i class="fa-solid fa-database"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div style="font-weight:700;font-size:0.9rem;color:var(--color-text);margin-bottom:4px;">Seed Sample Job Postings</div>
+                            <p style="font-size:0.8rem;color:var(--color-text-muted);margin-bottom:0.75rem;">Populate jobs table with mock vacancies. Safe to run — only inserts if table is empty.</p>
+                            <form action="{{ url_for('admin.cleanup_database') }}" method="POST">
+                                <input type="hidden" name="action" value="seed">
+                                <button type="submit" class="btn btn-secondary btn-sm">
+                                    <i class="fa-solid fa-database me-1"></i>Seed Mock Jobs
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Purge Orphans -->
+                <div>
+                    <div class="d-flex align-items-start gap-3">
+                        <div style="width:42px;height:42px;background:var(--color-danger-bg);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:var(--color-danger);flex-shrink:0;">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div style="font-weight:700;font-size:0.9rem;color:var(--color-text);margin-bottom:4px;">Purge Orphan File Records</div>
+                            <p style="font-size:0.8rem;color:var(--color-text-muted);margin-bottom:0.75rem;">Verifies uploads folder and safely removes database records pointing to non-existent files.</p>
+                            <form action="{{ url_for('admin.cleanup_database') }}" method="POST"
+                                  onsubmit="return confirm('Verify files and purge orphan records?');">
+                                <input type="hidden" name="action" value="purge_orphans">
+                                <button type="submit" class="btn btn-sm" style="background:var(--color-danger-bg);color:var(--color-danger);border:1px solid rgba(220,38,38,.2);">
+                                    <i class="fa-solid fa-triangle-exclamation me-1"></i>Purge Orphan Records
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

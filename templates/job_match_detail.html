@@ -1,0 +1,552 @@
+{% extends "base.html" %}
+
+{% block title %}Match Detail – {{ job.title }} | {{ app_name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── Hero ───────────────────────────────────── */
+  .detail-hero {
+    background: var(--gradient-hero);
+    padding: 100px 0 0;
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .detail-hero::before {
+    content: "";
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 70% 60% at 70% 30%, var(--color-primary-glow) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    padding: 36px 40px 48px;
+    position: relative;
+    box-shadow: var(--shadow-md);
+  }
+
+  /* ── Big Match Ring ─────────────────────────── */
+  .big-ring-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .big-ring {
+    width: 140px; height: 140px; border-radius: 50%;
+    position: relative; display: flex; align-items: center; justify-content: center;
+  }
+  .big-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .big-ring .pct-val {
+    position: relative; z-index: 1;
+    font-size: 2rem; font-weight: 900;
+  }
+  .big-ring .pct-val.high { background: var(--gradient-brand); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .big-ring .pct-val.mid  { color: var(--color-warning); }
+  .big-ring .pct-val.low  { color: var(--color-danger); }
+  .ring-label { font-size: .78rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .08em; margin-top: 8px; }
+
+  /* ── Rank Banner ────────────────────────────── */
+  .rank-banner {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 16px; border-radius: 20px;
+    font-size: .82rem; font-weight: 700;
+  }
+  .rank-1     { background: rgba(245,158,11,.15); border: 1px solid rgba(245,158,11,.4); color: #d97706; }
+  .rank-2     { background: var(--color-bg-secondary); border: 1px solid var(--color-border); color: var(--color-text-muted); }
+  .rank-3     { background: rgba(205,124,59,.12); border: 1px solid rgba(205,124,59,.35); color: #c2773a; }
+  .rank-other { background: var(--color-primary-subtle); border: 1px solid var(--color-primary-light); color: var(--color-primary); }
+
+  /* ── Content Section ────────────────────────── */
+  .content-section { padding: 48px 0 80px; background: var(--color-bg-secondary); }
+
+  /* ── Detail Cards ───────────────────────────── */
+  .detail-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-sm);
+    transition: border-color var(--transition), box-shadow var(--transition);
+  }
+  .detail-card:hover { border-color: var(--color-primary); box-shadow: var(--shadow-md); }
+  .detail-card h5 {
+    font-size: .78rem; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--color-text-muted);
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .detail-card h5 i { font-size: 1rem; color: var(--color-primary); }
+
+  /* ── Score Breakdown ────────────────────────── */
+  .score-row { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .score-row:last-child { margin-bottom: 0; }
+  .score-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+  .score-info { flex: 1; }
+  .score-name { font-size: .84rem; color: var(--color-text-body); font-weight: 600; margin-bottom: 4px; }
+  .score-bar { height: 6px; background: var(--color-border-light); border-radius: 6px; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 6px; transition: width 1.2s ease; }
+  .score-num { font-size: .88rem; font-weight: 700; width: 45px; text-align: right; flex-shrink: 0; }
+
+  /* ── Skill Tags ─────────────────────────────── */
+  .skill-tag {
+    display: inline-flex; align-items: center; gap: 5px;
+    border-radius: 20px; padding: 5px 13px;
+    font-size: .78rem; font-weight: 600;
+    margin: 4px 3px; transition: transform .15s;
+  }
+  .skill-tag:hover { transform: scale(1.05); }
+  .skill-matched { background: var(--color-success-bg); border: 1px solid var(--color-success); color: var(--color-success); }
+  .skill-missing  { background: var(--color-danger-bg);  border: 1px solid var(--color-danger);  color: var(--color-danger);  }
+  .skill-neutral  { background: var(--color-bg-secondary); border: 1px solid var(--color-border); color: var(--color-text-muted); }
+
+  /* ── Skill Overlap Stats ────────────────────── */
+  .overlap-stat { text-align: center; padding: 20px 12px; border-radius: var(--radius-md); }
+  .overlap-stat .num { font-size: 2rem; font-weight: 900; }
+  .overlap-stat .lbl { font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; color: var(--color-text-muted); }
+  .stat-green { background: var(--color-success-bg); border: 1px solid var(--color-success); }
+  .stat-red   { background: var(--color-danger-bg);  border: 1px solid var(--color-danger);  }
+  .stat-blue  { background: var(--color-primary-subtle); border: 1px solid var(--color-primary-light); }
+
+  /* ── Job Description Box ────────────────────── */
+  .desc-box {
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-primary);
+    border-radius: var(--radius-md);
+    padding: 20px 24px;
+    font-size: .9rem; color: var(--color-text-body); line-height: 1.75;
+  }
+
+  /* ── Resume Info ────────────────────────────── */
+  .resume-chip {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 16px 20px;
+  }
+  .resume-icon-box {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--gradient-brand);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; color: #fff; flex-shrink: 0;
+    box-shadow: var(--shadow-red);
+  }
+
+  /* ── Confidence Gauge ───────────────────────── */
+  .gauge-wrap { text-align: center; padding: 8px 0; }
+  .gauge-arc  { width: 120px; height: 60px; margin: 0 auto 8px; position: relative; overflow: hidden; }
+  .gauge-arc svg { position: absolute; top: 0; left: 0; }
+  .gauge-pct  { font-size: 1.5rem; font-weight: 800; }
+  .gauge-lbl  { font-size: .72rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .07em; }
+
+  /* ── Tip Box ────────────────────────────────── */
+  .tip-box {
+    background: var(--color-primary-subtle);
+    border: 1px solid var(--color-primary-light);
+    border-radius: var(--radius-md); padding: 18px 20px;
+    font-size: .84rem; color: var(--color-text-body); line-height: 1.6;
+  }
+  .tip-box strong { color: var(--color-primary); }
+
+  /* ── Animation ──────────────────────────────── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .fade-up   { animation: fadeUp .5s ease both; }
+  .fade-up-2 { animation: fadeUp .5s .12s ease both; }
+  .fade-up-3 { animation: fadeUp .5s .24s ease both; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% set pct  = match.match_percentage %}
+{% set conf = match.confidence %}
+{% set tier = 'high' if pct >= 70 else ('mid' if pct >= 40 else 'low') %}
+{% set ring_color = 'var(--color-success)' if pct >= 70 else ('var(--color-warning)' if pct >= 40 else 'var(--color-danger)') %}
+{% set circumference = 376.99 %}
+{% set dash = (pct / 100 * circumference)|round(1) %}
+{% set skill_pct = ((matched_skills|length / job_skills|length * 100) if job_skills|length > 0 else 0)|round(1) %}
+
+<!-- ── Hero ──────────────────────────────────────── -->
+<section class="detail-hero">
+  <div class="container">
+
+    <!-- Breadcrumb -->
+    <nav class="mb-4 fade-up" style="font-size:.82rem;">
+      <a href="{{ url_for('uploads.my_resumes') }}" class="text-muted-body text-decoration-none">My Resumes</a>
+      <span class="mx-2 text-muted-body">›</span>
+      <a href="{{ url_for('recommendation.recommend_jobs_page', resume_id=resume.id) }}"
+         class="text-muted-body text-decoration-none">Job Recommendations</a>
+      <span class="mx-2 text-muted-body">›</span>
+      <span class="text-heading">{{ job.title }}</span>
+    </nav>
+
+    <div class="hero-card fade-up-2">
+      <div class="row align-items-center g-4">
+
+        <!-- Big Ring -->
+        <div class="col-md-3 text-center">
+          <div class="big-ring-wrap">
+            <div class="big-ring">
+              <svg width="140" height="140" viewBox="0 0 140 140">
+                <circle cx="70" cy="70" r="60" fill="none" stroke="var(--color-border)" stroke-width="10"/>
+                <circle cx="70" cy="70" r="60" fill="none"
+                        stroke="{{ ring_color }}" stroke-width="10"
+                        stroke-linecap="round"
+                        stroke-dasharray="{{ dash }} {{ circumference }}"/>
+              </svg>
+              <span class="pct-val {{ tier }}">{{ "%.0f"|format(pct) }}%</span>
+            </div>
+            <div class="ring-label">Match Score</div>
+          </div>
+        </div>
+
+        <!-- Title + Meta -->
+        <div class="col-md-6">
+          {% if rank %}
+          <div class="mb-3">
+            <span class="rank-banner {% if rank == 1 %}rank-1{% elif rank == 2 %}rank-2{% elif rank == 3 %}rank-3{% else %}rank-other{% endif %}">
+              {% if rank == 1 %}<i class="fa-solid fa-trophy"></i> Top Match{% else %}Rank #{{ rank }} of {{ total_recs }}{% endif %}
+            </span>
+          </div>
+          {% endif %}
+
+          <h1 class="fw-bold text-heading mb-2" style="font-size:clamp(1.4rem,3vw,2rem);">{{ job.title }}</h1>
+          <p class="text-muted-body mb-3" style="font-size:.9rem;">Job ID #{{ job.id }}</p>
+
+          <!-- Quick chips -->
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <span class="badge px-3 py-2" style="background:var(--color-success-bg);border:1px solid var(--color-success);color:var(--color-success);border-radius:20px;font-size:.75rem;">
+              <i class="fa-solid fa-check-circle me-1"></i>{{ matched_skills|length }} Skills Matched
+            </span>
+            <span class="badge px-3 py-2" style="background:var(--color-danger-bg);border:1px solid var(--color-danger);color:var(--color-danger);border-radius:20px;font-size:.75rem;">
+              <i class="fa-solid fa-circle-xmark me-1"></i>{{ missing_skills|length }} Skills Missing
+            </span>
+            <span class="badge badge-red px-3 py-2" style="border-radius:20px;font-size:.75rem;">
+              <i class="fa-solid fa-shield-halved me-1"></i>Confidence: {{ "%.1f"|format(conf) }}%
+            </span>
+          </div>
+
+          <!-- Action buttons -->
+          <div class="d-flex gap-3 flex-wrap">
+            <a href="{{ url_for('recommendation.recommend_jobs_page', resume_id=resume.id) }}"
+               class="btn btn-outline-primary">
+              <i class="fa-solid fa-arrow-left me-1"></i> All Matches
+            </a>
+            <a href="{{ url_for('skill_gap.skill_gap_detail', resume_id=resume.id, job_id=job.id) }}"
+               class="btn btn-primary btn-glow">
+              <i class="fa-solid fa-bolt me-1"></i> Skill Gap Analysis
+            </a>
+            <button class="btn btn-secondary" onclick="alert('Apply feature coming soon!')">
+              <i class="fa-solid fa-paper-plane me-1"></i> Apply Now
+            </button>
+          </div>
+        </div>
+
+        <!-- Confidence Gauge -->
+        <div class="col-md-3 text-center d-none d-md-block">
+          <div class="gauge-wrap">
+            <svg width="160" height="90" viewBox="0 0 160 90">
+              <path d="M 20 80 A 60 60 0 0 1 140 80"
+                    fill="none" stroke="var(--color-border)" stroke-width="12" stroke-linecap="round"/>
+              {% set arc_len = 188.5 %}
+              {% set arc_fill = (conf / 100 * arc_len)|round(1) %}
+              <path d="M 20 80 A 60 60 0 0 1 140 80"
+                    fill="none" stroke="{{ ring_color }}" stroke-width="12"
+                    stroke-linecap="round"
+                    stroke-dasharray="{{ arc_fill }} {{ arc_len }}"
+                    style="transition: stroke-dasharray 1.5s ease;"/>
+            </svg>
+            <div class="gauge-pct" style="color:{{ ring_color }};margin-top:-24px;">{{ "%.0f"|format(conf) }}%</div>
+            <div class="gauge-lbl mt-1">Confidence Score</div>
+          </div>
+          <p class="text-muted-body small mt-2 mb-0">
+            Based on TF-IDF<br>cosine similarity
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── Content ────────────────────────────────────── -->
+<section class="content-section">
+  <div class="container">
+    <div class="row g-4 fade-up-3">
+
+      <!-- ── Left Column ──────── -->
+      <div class="col-lg-8">
+
+        <!-- Score Breakdown -->
+        <div class="detail-card">
+          <h5><i class="fa-solid fa-chart-bar"></i> Score Breakdown</h5>
+          <div class="score-row">
+            <div class="score-icon" style="background:var(--color-primary-subtle);color:var(--color-primary);">
+              <i class="fa-solid fa-microchip"></i>
+            </div>
+            <div class="score-info">
+              <div class="score-name">TF-IDF Match Score</div>
+              <div class="score-bar">
+                <div class="score-fill" style="width:{{ pct }}%;background:var(--gradient-brand);"></div>
+              </div>
+            </div>
+            <div class="score-num" style="color:var(--color-primary);">{{ "%.1f"|format(pct) }}%</div>
+          </div>
+          <div class="score-row">
+            <div class="score-icon" style="background:var(--color-success-bg);color:var(--color-success);">
+              <i class="fa-solid fa-tags"></i>
+            </div>
+            <div class="score-info">
+              <div class="score-name">Skill Overlap</div>
+              <div class="score-bar">
+                <div class="score-fill" style="width:{{ skill_pct }}%;background:linear-gradient(90deg,var(--color-success),#22c55e);"></div>
+              </div>
+            </div>
+            <div class="score-num" style="color:var(--color-success);">{{ "%.0f"|format(skill_pct) }}%</div>
+          </div>
+          <div class="score-row">
+            <div class="score-icon" style="background:var(--color-warning-bg);color:var(--color-warning);">
+              <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div class="score-info">
+              <div class="score-name">Confidence Score</div>
+              <div class="score-bar">
+                <div class="score-fill" style="width:{{ conf }}%;background:linear-gradient(90deg,var(--color-warning),#fbbf24);"></div>
+              </div>
+            </div>
+            <div class="score-num" style="color:var(--color-warning);">{{ "%.1f"|format(conf) }}%</div>
+          </div>
+          {% if rank %}
+          <div class="score-row">
+            <div class="score-icon" style="background:rgba(236,72,153,.12);color:#ec4899;">
+              <i class="fa-solid fa-trophy"></i>
+            </div>
+            <div class="score-info">
+              <div class="score-name">Rank Position</div>
+              <div class="score-bar">
+                <div class="score-fill"
+                     style="width:{{ ((total_recs - rank + 1) / total_recs * 100)|round }}%;background:linear-gradient(90deg,#be185d,#ec4899);"></div>
+              </div>
+            </div>
+            <div class="score-num" style="color:#ec4899;">#{{ rank }}/{{ total_recs }}</div>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Skill Analysis -->
+        <div class="detail-card">
+          <h5><i class="fa-solid fa-tags"></i> Skill Analysis</h5>
+
+          <!-- Overview stats -->
+          <div class="row g-3 mb-4">
+            <div class="col-4">
+              <div class="overlap-stat stat-green">
+                <div class="num" style="color:var(--color-success);">{{ matched_skills|length }}</div>
+                <div class="lbl">Matched</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="overlap-stat stat-red">
+                <div class="num" style="color:var(--color-danger);">{{ missing_skills|length }}</div>
+                <div class="lbl">Missing</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="overlap-stat stat-blue">
+                <div class="num" style="color:var(--color-primary);">{{ job_skills|length }}</div>
+                <div class="lbl">Required</div>
+              </div>
+            </div>
+          </div>
+
+          {% if matched_skills %}
+          <p class="text-muted-body small mb-2 fw-semibold">
+            <i class="fa-solid fa-circle-check text-success me-1"></i>
+            Skills you have
+          </p>
+          <div class="mb-4">
+            {% for skill in matched_skills %}
+            <span class="skill-tag skill-matched">
+              <i class="fa-solid fa-check"></i>{{ skill }}
+            </span>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          {% if missing_skills %}
+          <p class="text-muted-body small mb-2 fw-semibold">
+            <i class="fa-solid fa-circle-xmark text-danger me-1"></i>
+            Skills to develop
+          </p>
+          <div class="mb-3">
+            {% for skill in missing_skills %}
+            <span class="skill-tag skill-missing">
+              <i class="fa-solid fa-plus"></i>{{ skill }}
+            </span>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          {% if not matched_skills and not missing_skills %}
+          <p class="text-muted-body small">No skill data available for this job posting.</p>
+          {% endif %}
+        </div>
+
+        <!-- Job Description -->
+        <div class="detail-card">
+          <h5><i class="fa-solid fa-file-lines"></i> Job Description</h5>
+          <div class="desc-box">
+            {{ job.description }}
+          </div>
+        </div>
+
+      </div><!-- /col-lg-8 -->
+
+      <!-- ── Right Sidebar ──────── -->
+      <div class="col-lg-4">
+
+        <!-- Resume Info -->
+        <div class="detail-card">
+          <h5><i class="fa-solid fa-file-user"></i> Your Resume</h5>
+          <div class="resume-chip mb-3">
+            <div class="resume-icon-box">
+              {% if resume.file_name.lower().endswith('.pdf') %}
+              <i class="fa-solid fa-file-pdf"></i>
+              {% else %}
+              <i class="fa-solid fa-file-word"></i>
+              {% endif %}
+            </div>
+            <div>
+              <div class="text-heading fw-semibold" style="font-size:.88rem;">{{ resume.file_name }}</div>
+              <div class="text-muted-body small">Resume #{{ resume.id }}</div>
+            </div>
+          </div>
+          <div class="d-flex justify-content-between text-center">
+            <div>
+              <div style="color:var(--color-primary);font-weight:800;font-size:1.2rem;">
+                {{ resume.parsing_status|capitalize }}
+              </div>
+              <div class="text-muted-body" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;">Parse Status</div>
+            </div>
+            <div>
+              <div style="color:var(--color-success);font-weight:800;font-size:1.2rem;">
+                {{ resume.uploaded_at.strftime('%b %d') if resume.uploaded_at else 'N/A' }}
+              </div>
+              <div class="text-muted-body" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;">Uploaded</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Match Summary Card -->
+        <div class="detail-card">
+          <h5><i class="fa-solid fa-clipboard-list"></i> Match Summary</h5>
+          <table style="width:100%;font-size:.85rem;border-collapse:separate;border-spacing:0 8px;">
+            <tr>
+              <td style="color:var(--color-text-muted);">Match Score</td>
+              <td class="text-end fw-bold" style="color:var(--color-primary);">{{ "%.2f"|format(pct) }}%</td>
+            </tr>
+            <tr>
+              <td style="color:var(--color-text-muted);">Confidence</td>
+              <td class="text-end fw-bold" style="color:{{ 'var(--color-success)' if conf >= 70 else ('var(--color-warning)' if conf >= 40 else 'var(--color-danger)') }};">{{ "%.2f"|format(conf) }}%</td>
+            </tr>
+            <tr>
+              <td style="color:var(--color-text-muted);">Skill Match</td>
+              <td class="text-end fw-bold" style="color:var(--color-success);">{{ "%.0f"|format(skill_pct) }}%</td>
+            </tr>
+            <tr>
+              <td style="color:var(--color-text-muted);">Skills Matched</td>
+              <td class="text-end fw-bold text-heading">{{ matched_skills|length }} / {{ job_skills|length }}</td>
+            </tr>
+            {% if rank %}
+            <tr>
+              <td style="color:var(--color-text-muted);">Rank</td>
+              <td class="text-end fw-bold text-heading">#{{ rank }} of {{ total_recs }}</td>
+            </tr>
+            {% endif %}
+            <tr>
+              <td style="color:var(--color-text-muted);">Algorithm</td>
+              <td class="text-end" style="color:var(--color-primary);font-size:.78rem;">TF-IDF + Cosine</td>
+            </tr>
+          </table>
+        </div>
+
+        <!-- Improvement Tip -->
+        {% if missing_skills %}
+        <div class="tip-box mb-4">
+          <p class="mb-2 fw-bold" style="font-size:.85rem;color:var(--color-primary);">
+            <i class="fa-solid fa-lightbulb me-1"></i> Tip to Improve Your Match
+          </p>
+          <p class="mb-0 text-muted-body">
+            Add <strong>{{ missing_skills[:3]|join(', ') }}</strong>
+            {% if missing_skills|length > 3 %} and {{ missing_skills|length - 3 }} more skills{% endif %}
+            to your resume to boost your match score significantly.
+          </p>
+        </div>
+        {% else %}
+        <div class="tip-box mb-4" style="background:var(--color-success-bg);border-color:var(--color-success);">
+          <p class="mb-2 fw-bold" style="font-size:.85rem;color:var(--color-success);">
+            <i class="fa-solid fa-star me-1"></i> Excellent Skill Match!
+          </p>
+          <p class="mb-0 text-muted-body">
+            You match all required skills for this job. Your profile is a strong fit — consider applying now!
+          </p>
+        </div>
+        {% endif %}
+
+        <!-- Quick Actions -->
+        <div class="detail-card mt-0">
+          <h5><i class="fa-solid fa-bolt"></i> Quick Actions</h5>
+          <div class="d-grid gap-2">
+            <a href="{{ url_for('recommendation.recommend_jobs_page', resume_id=resume.id) }}"
+               class="btn btn-outline-primary text-start">
+              <i class="fa-solid fa-arrow-left me-2"></i> All Recommendations
+            </a>
+            <a href="{{ url_for('skill_gap.skill_gap_detail', resume_id=resume.id, job_id=job.id) }}"
+               class="btn btn-primary text-start">
+              <i class="fa-solid fa-bolt me-2"></i> Skill Gap Analysis
+            </a>
+            <a href="{{ url_for('recommendation.recommend_jobs_json', resume_id=resume.id) }}?job_id={{ job.id }}"
+               target="_blank" class="btn btn-outline-primary text-start">
+              <i class="fa-solid fa-code me-2"></i> View JSON API
+            </a>
+            <a href="{{ url_for('uploads.my_resumes') }}"
+               class="btn btn-outline-primary text-start">
+              <i class="fa-solid fa-file-lines me-2"></i> My Resumes
+            </a>
+            <button class="btn btn-secondary" onclick="alert('Apply feature coming soon!')">
+              <i class="fa-solid fa-paper-plane me-2"></i> Apply for This Job
+            </button>
+          </div>
+        </div>
+
+      </div><!-- /col-lg-4 -->
+
+    </div><!-- /row -->
+  </div><!-- /container -->
+</section>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+/* Animate progress bars when visible */
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.querySelectorAll('.score-fill').forEach(bar => {
+        const w = bar.style.width;
+        bar.style.width = '0';
+        requestAnimationFrame(() => { bar.style.width = w; });
+      });
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.2 });
+
+document.querySelectorAll('.detail-card').forEach(c => observer.observe(c));
+</script>
+{% endblock %}

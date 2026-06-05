@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}Resume Preview – {{ resume.file_name }} | {{ app_name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .preview-hero {
+    background: var(--gradient-hero);
+    padding: 100px 0 40px;
+    border-bottom: 1px solid var(--color-border);
+    position: relative;
+  }
+  .preview-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 70% 30%, var(--color-primary-glow) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .preview-dl dt {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-text-muted);
+    margin-top: 1.25rem;
+    margin-bottom: 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .preview-dl dt:first-child {
+    margin-top: 0;
+  }
+  .preview-dl dd {
+    font-size: 0.95rem;
+    color: var(--color-text-body);
+    margin-bottom: 0.75rem;
+    font-weight: 500;
+  }
+  .parsed-text-preview {
+    font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    background: var(--color-bg-secondary);
+    color: var(--color-text-body);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 24px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 650px;
+    overflow-y: auto;
+  }
+  
+  /* Custom badge colors mapping for light/dark */
+  .parsing-status-badge {
+    padding: 6px 12px;
+    font-weight: 600;
+    font-size: 0.78rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="preview-hero">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-4 mb-4 animate-fade-up">
+            <div>
+                <span class="section-label text-accent fw-bold text-uppercase tracking-wider" style="font-size: 0.8rem;">Document Hub</span>
+                <h1 class="page-title mb-2 text-gradient">{{ resume.file_name }}</h1>
+                <p class="page-desc mb-3 text-muted-body">
+                    Uploaded {{ resume.uploaded_at.strftime('%b %d, %Y at %H:%M UTC') }}
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    {% set stat_color = 'green' if status_class == 'success' else ('red' if status_class == 'danger' else ('yellow' if status_class == 'warning' else 'grey')) %}
+                    <span class="badge badge-{{ stat_color }} parsing-status-badge">
+                        <i class="fa-solid fa-file-arrow-up me-1"></i>Parser: {{ status_label }}
+                    </span>
+                    {% set skill_stat_color = 'green' if skill_status_class == 'success' else ('red' if skill_status_class == 'danger' else ('yellow' if skill_status_class == 'warning' else 'grey')) %}
+                    <span class="badge badge-{{ skill_stat_color }} parsing-status-badge">
+                        <i class="fa-solid fa-brain me-1"></i>Skills NLP: {{ skill_status_label }}
+                    </span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                {% if resume.parsing_status == 'completed' %}
+                    {% if resume.profile %}
+                    <a href="{{ url_for('parser.candidate_profile', resume_id=resume.id) }}" class="btn btn-primary">
+                        <i class="fa-solid fa-id-card me-2"></i>Candidate Profile
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('parser.extract_info', resume_id=resume.id) }}" class="btn btn-primary btn-glow">
+                        <i class="fa-solid fa-bolt me-2"></i>Extract Profile (NLP)
+                    </a>
+                    {% endif %}
+                <a href="{{ url_for('parser.extract_skills', resume_id=resume.id) }}" class="btn btn-secondary">
+                    <i class="fa-solid fa-brain me-2"></i>Extract Skills (NLP)
+                </a>
+                
+                <a href="{{ url_for('interview.generate', resume_id=resume.id) }}" class="btn btn-outline-primary">
+                    <i class="fa-solid fa-comments me-2"></i>Interview Prep
+                </a>
+                
+                <!-- ML Scoring Integration -->
+                {% if resume.scores.first() %}
+                <a href="{{ url_for('parser.candidate_score', resume_id=resume.id) }}" class="btn btn-primary btn-glow">
+                    <i class="fa-solid fa-brain me-2"></i>View ML Score
+                </a>
+                {% else %}
+                <a href="{{ url_for('parser.predict_score', resume_id=resume.id) }}" class="btn btn-primary">
+                    <i class="fa-solid fa-brain me-2"></i>Predict Score (ML)
+                </a>
+                {% endif %}
+
+                <!-- AI Analysis Integration -->
+                {% if resume.ai_analysis %}
+                <a href="{{ url_for('parser.ai_analysis', resume_id=resume.id) }}" class="btn btn-outline-primary">
+                    <i class="fa-solid fa-shield-halved me-2"></i>AI Analysis
+                </a>
+                {% else %}
+                <a href="{{ url_for('parser.analyze_resume', resume_id=resume.id) }}" class="btn btn-outline-primary">
+                    <i class="fa-solid fa-shield-halved me-2"></i>AI Analysis
+                </a>
+                {% endif %}
+
+                {% endif %}
+                <a href="{{ url_for('parser.parse_resume', resume_id=resume.id) }}" class="btn btn-secondary">
+                    <i class="fa-solid fa-rotate me-2"></i>Re-parse
+                </a>
+                <a href="{{ url_for('uploads.my_resumes') }}" class="btn btn-secondary">
+                    <i class="fa-solid fa-arrow-left me-2"></i>Back
+                </a>
+            </div>
+        </div>
+
+        {% if resume.parsing_status == 'failed' %}
+        <div class="alert alert-danger mb-4 animate-fade-up" role="alert">
+            <i class="fa-solid fa-triangle-exclamation me-2"></i>
+            Parsing failed. Click <strong>Re-parse</strong> to try again, or upload a different file format.
+        </div>
+        {% elif resume.parsing_status == 'processing' %}
+        <div class="alert alert-warning mb-4 animate-fade-up" role="alert">
+            <i class="fa-solid fa-hourglass-half me-2"></i>Resume is being processed…
+        </div>
+        {% elif resume.parsing_status == 'completed' %}
+        <div class="alert alert-success mb-4 animate-fade-up" role="alert">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span><i class="fa-solid fa-circle-check me-2"></i>Resume parsed successfully. Review extracted content below.</span>
+                {% if not resume.profile %}
+                <a href="{{ url_for('parser.extract_info', resume_id=resume.id) }}" class="btn btn-sm btn-light text-primary font-weight-bold">
+                    <i class="fa-solid fa-bolt me-1"></i>Run spaCy Info Extraction now
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="row g-4 mb-5">
+            <!-- Structured summary -->
+            <div class="col-lg-4 animate-fade-up">
+                <div class="card card-premium h-100">
+                    <div class="card-body p-4">
+                        <h2 class="h6 text-muted text-uppercase tracking-wider mb-4" style="font-weight: 700; font-size: 0.75rem;"><i class="fa-solid fa-wand-magic-sparkles me-2 text-accent"></i>Extracted highlights</h2>
+                        <dl class="preview-dl mb-0">
+                            <dt><i class="fa-solid fa-user text-accent"></i>Name</dt>
+                            <dd>
+                                {% if resume.profile and resume.profile.name %}
+                                    <span class="text-heading fw-bold">{{ resume.profile.name }}</span>
+                                {% else %}
+                                    {{ summary.get('name') or '—' }}
+                                {% endif %}
+                            </dd>
+
+                            {% if resume.profile %}
+                            <dt><i class="fa-solid fa-envelope text-accent"></i>Email Address</dt>
+                            <dd>{{ resume.profile.email or '—' }}</dd>
+
+                            <dt><i class="fa-solid fa-phone text-accent"></i>Phone Number</dt>
+                            <dd>{{ resume.profile.phone or '—' }}</dd>
+                            {% endif %}
+
+                            <dt><i class="fa-solid fa-code text-accent"></i>Basic Skills (Heuristics)</dt>
+                            <dd>{{ summary.get('skills') or '—' }}</dd>
+
+                            {% if resume.skills.all() %}
+                            <dt><i class="fa-solid fa-brain text-accent"></i>Extracted Tech (spaCy NLP)</dt>
+                            <dd class="mt-2">
+                                <div class="d-flex flex-wrap gap-1 mb-3">
+                                    {% for skill in resume.skills.all() %}
+                                    <span class="badge badge-grey">
+                                        {{ skill.skill_name }} ({{ ((skill.confidence_score if skill.confidence_score is not none else 0) * 100) | round(0) | int }}%)
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                                <a href="{{ url_for('parser.skills_preview', resume_id=resume.id) }}" class="btn btn-sm btn-outline-primary w-100 justify-content-center">
+                                    <i class="fa-solid fa-table-cells me-2"></i>Interactive Skills Board
+                                </a>
+                            </dd>
+                            {% endif %}
+
+                            <dt><i class="fa-solid fa-graduation-cap text-accent"></i>Education</dt>
+                            <dd>{{ summary.get('education') or '—' }}</dd>
+
+                            <dt><i class="fa-solid fa-briefcase text-accent"></i>Experience</dt>
+                            <dd>{{ summary.get('experience') or '—' }}</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Full extracted text -->
+            <div class="col-lg-8 animate-fade-up">
+                <div class="card card-premium">
+                    <div class="card-header bg-transparent border-custom d-flex justify-content-between align-items-center py-3 px-4">
+                        <h2 class="h6 mb-0 text-heading text-uppercase tracking-wider" style="font-weight: 700; font-size: 0.75rem;"><i class="fa-solid fa-file-lines me-2 text-accent"></i>Full extracted text</h2>
+                        {% if resume.parsed_text %}
+                        <span class="badge badge-grey">{{ resume.parsed_text|length }} characters</span>
+                        {% endif %}
+                    </div>
+                    <div class="card-body p-4">
+                        {% if resume.parsed_text %}
+                        <pre class="parsed-text-preview mb-0">{{ resume.parsed_text }}</pre>
+                        {% elif resume.parsing_status == 'pending' %}
+                        <p class="text-muted-body mb-0">
+                            <i class="fa-solid fa-clock me-2"></i>Waiting to parse.
+                            <a href="{{ url_for('parser.parse_resume', resume_id=resume.id) }}" class="text-accent fw-bold">Start parsing</a>
+                        </p>
+                        {% else %}
+                        <p class="text-muted-body mb-0">No text available. Try re-parsing this resume.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

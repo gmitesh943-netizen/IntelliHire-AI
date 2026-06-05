@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container py-5">
+        <div class="row justify-content-center min-vh-100 align-items-center py-5">
+            <div class="col-md-9 col-lg-7 col-xl-6 animate-fade-up">
+                <div class="auth-card p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <div class="d-inline-flex align-items-center justify-content-center mb-3"
+                             style="width:56px;height:56px;background:var(--color-primary-light);border-radius:var(--radius-lg);">
+                            <i class="fa-solid fa-user-plus" style="font-size:1.5rem;color:var(--color-primary);"></i>
+                        </div>
+                        <span class="section-label d-block mb-2">Join IntelliHire AI</span>
+                        <h1 class="page-title h3 mb-1">Create your account</h1>
+                        <p class="text-muted-body small mb-0">Start your AI-powered job search journey</p>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form" novalidate>
+                        <div class="mb-3">
+                            <label for="full_name" class="form-label">Full name</label>
+                            <input type="text"
+                                   class="form-control form-control-lg {% if errors.get('full_name') %}is-invalid{% endif %}"
+                                   id="full_name" name="full_name"
+                                   value="{{ form_data.get('full_name', '') }}"
+                                   placeholder="Jane Doe"
+                                   required minlength="2" maxlength="120"
+                                   autocomplete="name">
+                            {% if errors.get('full_name') %}
+                            <div class="invalid-feedback">{{ errors.full_name }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email address</label>
+                            <input type="email"
+                                   class="form-control form-control-lg {% if errors.get('email') %}is-invalid{% endif %}"
+                                   id="email" name="email"
+                                   value="{{ form_data.get('email', '') }}"
+                                   placeholder="you@email.com"
+                                   required autocomplete="email">
+                            {% if errors.get('email') %}
+                            <div class="invalid-feedback">{{ errors.email }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <div class="input-group input-group-lg">
+                                <input type="password"
+                                       class="form-control {% if errors.get('password') %}is-invalid{% endif %}"
+                                       id="password" name="password"
+                                       placeholder="Min. 8 characters"
+                                       required minlength="8" autocomplete="new-password">
+                                <button class="btn btn-secondary password-toggle" type="button"
+                                        data-target="password" aria-label="Toggle password">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                            </div>
+                            {% if errors.get('password') %}
+                            <div class="invalid-feedback d-block">{{ errors.password }}</div>
+                            {% else %}
+                            <div class="form-text" style="color:var(--color-text-muted)">At least 8 characters</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="confirm_password" class="form-label">Confirm password</label>
+                            <div class="input-group input-group-lg">
+                                <input type="password"
+                                       class="form-control {% if errors.get('confirm_password') %}is-invalid{% endif %}"
+                                       id="confirm_password" name="confirm_password"
+                                       placeholder="Repeat password"
+                                       required minlength="8" autocomplete="new-password">
+                                <button class="btn btn-secondary password-toggle" type="button"
+                                        data-target="confirm_password" aria-label="Toggle confirm password">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                            </div>
+                            {% if errors.get('confirm_password') %}
+                            <div class="invalid-feedback d-block">{{ errors.confirm_password }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input {% if errors.get('terms') %}is-invalid{% endif %}"
+                                       type="checkbox" id="terms" name="terms" value="1"
+                                       {% if form_data.get('terms') %}checked{% endif %} required>
+                                <label class="form-check-label small" for="terms">
+                                    I agree to the <a href="#" class="text-accent">Terms of Service</a> and <a href="#" class="text-accent">Privacy Policy</a>
+                                </label>
+                                {% if errors.get('terms') %}
+                                <div class="invalid-feedback">{{ errors.terms }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100 btn-glow">
+                            <i class="fa-solid fa-user-plus me-2"></i>Create Account
+                        </button>
+                    </form>
+
+                    <div class="divider"></div>
+                    <p class="text-center mb-0 small text-muted-body">
+                        Already have an account?
+                        <a href="{{ url_for('auth.login') }}" class="text-accent fw-semibold">Sign in →</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

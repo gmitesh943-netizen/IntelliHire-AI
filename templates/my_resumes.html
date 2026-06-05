@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5 mt-3">
+    <!-- Page Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 animate-fade-up">
+        <div>
+            <span class="section-label"><i class="fa-solid fa-folder-open me-1"></i>My Resumes</span>
+            <h1 class="page-title mb-1 mt-2">Upload History</h1>
+            <p class="text-muted-body mb-0">All resumes linked to your account</p>
+        </div>
+        <a href="{{ url_for('uploads.upload') }}" class="btn btn-primary btn-glow">
+            <i class="fa-solid fa-cloud-arrow-up me-2"></i>Upload New Resume
+        </a>
+    </div>
+
+    <!-- Table Card -->
+    <div class="admin-table-card animate-on-scroll">
+        {% if resumes %}
+        <div class="table-responsive">
+            <table class="table table-premium align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>File</th>
+                        <th class="d-none d-md-table-cell">Type</th>
+                        <th>Status</th>
+                        <th>Uploaded</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for resume in resumes %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div style="width:36px;height:36px;border-radius:8px;background:{% if resume.file_name.lower().endswith('.pdf') %}var(--color-primary-light){% else %}var(--color-info-bg){% endif %};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                <i class="fa-solid {% if resume.file_name.lower().endswith('.pdf') %}fa-file-pdf{% else %}fa-file-word{% endif %}" style="color:{% if resume.file_name.lower().endswith('.pdf') %}var(--color-primary){% else %}var(--color-info){% endif %};font-size:1rem;"></i>
+                                </div>
+                                <span style="font-weight:600;color:var(--color-text);font-size:0.875rem;">{{ resume.file_name }}</span>
+                            </div>
+                        </td>
+                        <td class="d-none d-md-table-cell">
+                            <span class="badge badge-grey text-uppercase" style="letter-spacing:0.05em;">{{ resume.file_name.rsplit('.', 1)[-1] }}</span>
+                        </td>
+                        <td>
+                            {% set st = resume.parsing_status or 'pending' %}
+                            <span class="badge {% if st == 'completed' %}badge-green{% elif st == 'failed' %}badge-red{% else %}badge-yellow{% endif %}">
+                                <i class="fa-solid {% if st == 'completed' %}fa-circle-check{% elif st == 'failed' %}fa-circle-xmark{% else %}fa-hourglass-half{% endif %} me-1"></i>
+                                {{ st|capitalize }}
+                            </span>
+                        </td>
+                        <td>
+                            <div style="font-size:0.875rem;color:var(--color-text);">{{ resume.uploaded_at.strftime('%b %d, %Y') }}</div>
+                            <div style="font-size:0.75rem;color:var(--color-text-muted);">{{ resume.uploaded_at.strftime('%H:%M UTC') }}</div>
+                        </td>
+                        <td class="text-end">
+                            <div class="d-flex justify-content-end gap-2 flex-wrap">
+                                <a href="{{ url_for('recommendation.recommend_jobs_page', resume_id=resume.id) }}"
+                                   class="btn btn-primary btn-sm" title="AI Job Match">
+                                    <i class="fa-solid fa-sparkles"></i>
+                                    <span class="d-none d-sm-inline ms-1">Job Match</span>
+                                </a>
+                                <a href="{{ url_for('parser.resume_preview', resume_id=resume.id) }}"
+                                   class="btn btn-secondary btn-sm" title="Preview">
+                                    <i class="fa-solid fa-eye"></i>
+                                    <span class="d-none d-sm-inline ms-1">Preview</span>
+                                </a>
+                                <form method="POST" action="{{ url_for('uploads.delete_resume', resume_id=resume.id) }}"
+                                      class="d-inline"
+                                      onsubmit="return confirm('Delete &quot;{{ resume.file_name }}&quot;? This cannot be undone.');">
+                                    <button type="submit" class="btn btn-sm" style="background:var(--color-danger-bg);color:var(--color-danger);border:none;">
+                                        <i class="fa-solid fa-trash"></i>
+                                        <span class="d-none d-sm-inline ms-1">Delete</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="px-4 py-3" style="border-top:1px solid var(--color-border);">
+            <span style="font-size:0.8rem;color:var(--color-text-muted);">
+                <i class="fa-solid fa-file-lines me-1"></i>{{ resumes|length }} resume(s) on file
+            </span>
+        </div>
+        {% else %}
+        <div class="text-center py-5 px-3">
+            <div style="width:72px;height:72px;background:var(--color-primary-light);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+                <i class="fa-solid fa-inbox" style="font-size:2rem;color:var(--color-primary);"></i>
+            </div>
+            <h2 class="h5 mb-2" style="color:var(--color-text);">No resumes yet</h2>
+            <p style="color:var(--color-text-muted);margin-bottom:1.5rem;">Upload your first PDF or DOCX resume to get started.</p>
+            <a href="{{ url_for('uploads.upload') }}" class="btn btn-primary btn-glow">
+                <i class="fa-solid fa-cloud-arrow-up me-2"></i>Upload Resume
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

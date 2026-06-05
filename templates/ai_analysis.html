@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-hero py-5">
+    <div class="container pt-5 mt-4">
+        <!-- Header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3 mb-4 animate-fade-up">
+            <div>
+                <span class="section-label">AI Insights Engine</span>
+                <h1 class="page-title mb-1 text-gradient">AI Resume Analysis</h1>
+                <p class="page-desc mb-2">
+                    OpenAI Quality Audit for: <strong>{{ resume.file_name }}</strong>
+                </p>
+                <div class="d-flex align-items-center gap-2 mt-2">
+                    <span class="badge bg-{{ score_class }}-soft text-{{ score_class }} border border-{{ score_class }}-subtle px-3 py-1">
+                        <i class="fa-solid fa-shield-halved me-1"></i>ATS Compatibility: {{ analysis.ats_score }}/100
+                    </span>
+                    <span class="badge bg-secondary-soft text-white border border-secondary-subtle px-3 py-1">
+                        <i class="fa-solid fa-calendar-days me-1"></i>Analyzed on {{ analysis.created_at.strftime('%b %d, %Y') }}
+                    </span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('parser.analyze_resume', resume_id=resume.id) }}" class="btn btn-outline-light">
+                    <i class="fa-solid fa-rotate me-2"></i>Re-run Analysis
+                </a>
+                <a href="{{ url_for('parser.resume_preview', resume_id=resume.id) }}" class="btn btn-outline-secondary">
+                    <i class="fa-solid fa-arrow-left me-2"></i>Resume Preview
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-4 animate-fade-up delay-1">
+            <!-- Left Side: ATS Score & Overall Insights -->
+            <div class="col-lg-4">
+                <div class="d-flex flex-column gap-4">
+                    <!-- ATS Score Indicator Card -->
+                    <div class="card card-glass border-0 text-center overflow-hidden relative">
+                        <div class="profile-card-glow" style="background: var(--color-{{ score_class }});"></div>
+                        <div class="card-body p-4 position-relative z-index-1">
+                            <span class="text-muted-small uppercase tracking-wider d-block mb-3">ATS Quality Score</span>
+                            
+                            <!-- Circular Progress Indicator -->
+                            <div class="ats-circle-wrapper mx-auto mb-4">
+                                <div class="ats-circle" style="background: conic-gradient(var(--color-{{ score_class }}) {{ analysis.ats_score }}%, rgba(255, 255, 255, 0.05) 0%);">
+                                    <div class="ats-circle-inner bg-elevated">
+                                        <span class="ats-score-num text-gradient">{{ analysis.ats_score }}</span>
+                                        <span class="ats-score-denom">/ 100</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <h3 class="h5 text-white font-weight-bold mb-2">ATS Compatibility</h3>
+                            <p class="text-muted small mb-0 px-2">{{ score_desc }}</p>
+                        </div>
+                    </div>
+
+                    <!-- Career Paths & Hiring Insights -->
+                    <div class="card card-glass border-0">
+                        <div class="card-body p-4">
+                            <h3 class="h6 text-muted text-uppercase tracking-wider mb-3 border-bottom border-secondary-subtle pb-2">
+                                <i class="fa-solid fa-compass me-2 text-accent"></i>Career Path Suggestions
+                            </h3>
+                            {% if career_suggestions %}
+                            <div class="d-flex flex-column gap-2 mb-4">
+                                {% for career in career_suggestions %}
+                                <div class="p-2 bg-dark-subtle rounded border border-secondary d-flex align-items-center gap-2">
+                                    <i class="fa-solid fa-briefcase text-accent"></i>
+                                    <span class="text-white font-weight-medium small">{{ career }}</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <p class="text-muted small mb-4">No specific career suggestions generated.</p>
+                            {% endif %}
+
+                            <h3 class="h6 text-muted text-uppercase tracking-wider mb-3 border-bottom border-secondary-subtle pb-2">
+                                <i class="fa-solid fa-eye me-2 text-accent"></i>Recruiter Hiring Insights
+                            </h3>
+                            <div class="bg-dark-soft p-3 rounded border border-secondary">
+                                <p class="text-white small mb-0 font-weight-medium" style="line-height: 1.6;">
+                                    {{ analysis.hiring_insights or 'No recruiting insights generated.' }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Details, Strengths, Suggestions -->
+            <div class="col-lg-8">
+                <div class="d-flex flex-column gap-4">
+                    <!-- Resume Executive Summary -->
+                    <div class="card card-glass border-0">
+                        <div class="card-body p-4">
+                            <h3 class="h6 text-muted text-uppercase tracking-wider mb-3 border-bottom border-secondary-subtle pb-2">
+                                <i class="fa-solid fa-file-lines me-2 text-accent"></i>AI Executive Summary
+                            </h3>
+                            <p class="text-white mb-0 font-weight-medium" style="font-size: 1.05rem; line-height: 1.7;">
+                                {{ analysis.resume_summary or 'No summary generated.' }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Strengths and Weaknesses -->
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="card card-glass border-0 h-100">
+                                <div class="card-body p-4">
+                                    <h3 class="h6 text-success text-uppercase tracking-wider mb-3 border-bottom border-success-subtle pb-2">
+                                        <i class="fa-solid fa-circle-check me-2"></i>Key Strengths
+                                    </h3>
+                                    {% if strengths %}
+                                    <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
+                                        {% for strength in strengths %}
+                                        <li class="d-flex align-items-start gap-2 text-white small">
+                                            <i class="fa-solid fa-check text-success mt-1"></i>
+                                            <span>{{ strength }}</span>
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                    {% else %}
+                                    <p class="text-muted small mb-0">No specific strengths listed.</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card card-glass border-0 h-100">
+                                <div class="card-body p-4">
+                                    <h3 class="h6 text-danger text-uppercase tracking-wider mb-3 border-bottom border-danger-subtle pb-2">
+                                        <i class="fa-solid fa-triangle-exclamation me-2"></i>Weak Areas
+                                    </h3>
+                                    {% if weaknesses %}
+                                    <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
+                                        {% for weakness in weaknesses %}
+                                        <li class="d-flex align-items-start gap-2 text-white small">
+                                            <i class="fa-solid fa-circle-xmark text-danger mt-1"></i>
+                                            <span>{{ weakness }}</span>
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                    {% else %}
+                                    <p class="text-muted small mb-0">No critical weaknesses listed.</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Missing Technical Skills Grid -->
+                    <div class="card card-glass border-0">
+                        <div class="card-body p-4">
+                            <h3 class="h6 text-muted text-uppercase tracking-wider mb-3 border-bottom border-secondary-subtle pb-2">
+                                <i class="fa-solid fa-brain me-2 text-accent"></i>Detected Skill Gaps & Missing Tech
+                            </h3>
+                            <p class="text-muted small mb-3">These technical terms and keywords are missing or could be highlighted more explicitly to clear industry filters:</p>
+                            {% if missing_skills %}
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for skill in missing_skills %}
+                                <span class="badge bg-danger-soft text-danger border border-danger-subtle px-3 py-2 font-weight-bold">
+                                    <i class="fa-solid fa-plus me-1"></i>{{ skill }}
+                                </span>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <p class="text-success small mb-0"><i class="fa-solid fa-circle-check me-1"></i>No significant missing technical skills identified!</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Actionable Improvement Suggestions -->
+                    <div class="card card-glass border-0">
+                        <div class="card-body p-4">
+                            <h3 class="h6 text-muted text-uppercase tracking-wider mb-3 border-bottom border-secondary-subtle pb-2">
+                                <i class="fa-solid fa-list-check me-2 text-accent"></i>Actionable Improvement Suggestions
+                            </h3>
+                            {% if improvement_suggestions %}
+                            <div class="d-flex flex-column gap-3">
+                                {% for suggestion in improvement_suggestions %}
+                                <div class="d-flex align-items-start gap-3 p-3 bg-dark-subtle rounded-3 border border-secondary">
+                                    <div class="suggestion-num bg-accent-soft text-accent">
+                                        {{ loop.index }}
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <p class="text-white font-weight-bold small mb-1">Recommendation</p>
+                                        <p class="text-muted mb-0 small" style="line-height: 1.5;">{{ suggestion }}</p>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <p class="text-muted mb-0">No improvement suggestions required.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Dashboard Custom CSS styles -->
+<style>
+    /* Conic Circle Progress CSS */
+    .ats-circle-wrapper {
+        width: 160px;
+        height: 160px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .ats-circle {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background var(--transition);
+        box-shadow: 0 0 25px rgba(255, 255, 255, 0.03);
+    }
+    
+    .ats-circle-inner {
+        width: 124px;
+        height: 124px;
+        border-radius: 50%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    .ats-score-num {
+        font-family: var(--font-display);
+        font-size: 2.8rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+    
+    .ats-score-denom {
+        font-size: 0.8rem;
+        color: var(--color-text-muted);
+        font-weight: 600;
+        margin-top: 2px;
+        letter-spacing: 0.05em;
+        text-uppercase: true;
+    }
+
+    .profile-card-glow {
+        position: absolute;
+        top: -60px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 140px;
+        height: 140px;
+        border-radius: 50%;
+        filter: blur(50px);
+        opacity: 0.2;
+        pointer-events: none;
+    }
+
+    .bg-elevated {
+        background-color: var(--color-bg-elevated) !important;
+    }
+
+    /* Colors mapping variables */
+    .bg-success-soft {
+        background: rgba(34, 197, 94, 0.12) !important;
+    }
+    .bg-warning-soft {
+        background: rgba(234, 179, 8, 0.12) !important;
+    }
+    .bg-danger-soft {
+        background: rgba(239, 68, 68, 0.12) !important;
+    }
+    .bg-secondary-soft {
+        background: rgba(148, 163, 184, 0.12) !important;
+    }
+
+    .bg-dark-soft {
+        background: rgba(0, 0, 0, 0.2) !important;
+    }
+
+    .text-success {
+        color: #4ade80 !important;
+    }
+    .text-warning {
+        color: #facc15 !important;
+    }
+    .text-danger {
+        color: #f87171 !important;
+    }
+
+    /* Suggestion numbers */
+    .suggestion-num {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 0.95rem;
+        flex-shrink: 0;
+    }
+
+    .bg-accent-soft {
+        background: rgba(220, 38, 38, 0.18) !important;
+        color: #ef4444 !important;
+    }
+
+    /* CSS variable fallback mapping */
+    :root {
+        --color-success: #22c55e;
+        --color-warning: #eab308;
+        --color-danger: #ef4444;
+    }
+</style>
+{% endblock %}

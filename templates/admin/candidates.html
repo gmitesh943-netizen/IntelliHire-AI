@@ -1,0 +1,237 @@
+{% extends "admin/base.html" %}
+
+{% block extra_head %}
+<style>
+.filter-ctrl { background:var(--color-surface); border:1.5px solid var(--color-border); border-radius:var(--radius-md); padding:9px 13px; font-size:.85rem; color:var(--color-text); width:100%; outline:none; transition:all .2s; }
+.filter-ctrl:focus { border-color:var(--color-primary); box-shadow:0 0 0 3px var(--color-primary-subtle); background:var(--color-surface); }
+.filter-label-sm { font-size:.7rem; font-weight:700; color:var(--color-text-muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:5px; }
+th.sortable { cursor:pointer; user-select:none; white-space:nowrap; }
+th.sortable:hover { color:var(--color-primary); }
+.sort-icon { color:var(--color-border); font-size:.7rem; margin-left:4px; }
+th.sort-asc .sort-icon, th.sort-desc .sort-icon { color:var(--color-primary); }
+tr.hidden-row { display:none !important; }
+.match-highlight { background:var(--color-primary-subtle) !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
+    <p class="text-muted-body mb-0">Manage candidate profiles, filter by skills, scores, and experience.</p>
+    <div class="d-flex gap-2">
+        <a id="exportExcelBtn"
+           href="{{ url_for('admin.export_candidates_excel', search=search, min_experience=min_experience, min_ats=min_ats, edu_filter=edu_filter) }}"
+           class="btn btn-secondary">
+            <i class="fa-solid fa-file-excel me-2" style="color:#16a34a;"></i>Export Excel
+        </a>
+        <a href="{{ url_for('admin.search_candidates_page') }}" class="btn btn-primary">
+            <i class="fa-solid fa-magnifying-glass me-2"></i>Advanced Search
+        </a>
+    </div>
+</div>
+
+<!-- Advanced Search Promo -->
+<div class="d-flex align-items-center justify-content-between gap-3 mb-4 p-3"
+     style="background:var(--color-primary-subtle);border:1px solid rgba(220,38,38,.2);border-radius:var(--radius-md);">
+    <p class="mb-0" style="font-size:.875rem;color:var(--color-text-body);">
+        <i class="fa-solid fa-sparkles text-accent me-2"></i>
+        Need more power? Try <strong style="color:var(--color-primary);">Advanced Search</strong> — filter by skills, ATS score, ML score, experience, and education with live results.
+    </p>
+    <a href="{{ url_for('admin.search_candidates_page') }}" class="btn btn-primary btn-sm flex-shrink-0">
+        <i class="fa-solid fa-circle-arrow-right me-1"></i>Open
+    </a>
+</div>
+
+<!-- Filters -->
+<div class="admin-table-card mb-4">
+    <div class="p-4">
+        <form method="GET" action="{{ url_for('admin.candidates') }}" id="filterForm">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <div class="filter-label-sm">Search Name / Email</div>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                        <input type="text" class="form-control" id="liveSearch" name="search"
+                               value="{{ search }}" placeholder="Search candidates…" autocomplete="off">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="filter-label-sm">Min Experience (Yrs)</div>
+                    <input type="number" class="filter-ctrl" name="min_experience" value="{{ min_experience }}" placeholder="e.g. 2" min="0" max="30">
+                </div>
+                <div class="col-md-2">
+                    <div class="filter-label-sm">Min ATS Score</div>
+                    <input type="number" class="filter-ctrl" name="min_ats" value="{{ min_ats }}" placeholder="e.g. 50" min="0" max="100">
+                </div>
+                <div class="col-md-2">
+                    <div class="filter-label-sm">Education</div>
+                    <select class="filter-ctrl" name="edu_filter">
+                        <option value="">All Education</option>
+                        {% for kw in ['PhD', 'Master', 'MBA', 'Bachelor', 'B.Sc', 'B.Tech', 'Diploma'] %}
+                        <option value="{{ kw }}" {% if edu_filter == kw %}selected{% endif %}>{{ kw }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100"><i class="fa-solid fa-filter me-1"></i>Filter</button>
+                    <a href="{{ url_for('admin.candidates') }}" class="btn btn-secondary w-100"><i class="fa-solid fa-xmark"></i></a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Candidates Table -->
+<div class="admin-table-card">
+    <div class="admin-table-header">
+        <h5>
+            <i class="fa-solid fa-users text-accent me-2"></i>
+            Candidates
+            <span class="badge badge-red ms-2" id="visibleCount">{{ candidates|length }}</span>
+        </h5>
+        <span style="font-size:0.8rem;color:var(--color-text-muted);">{{ candidates|length }} total results</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-premium align-middle mb-0" id="candidatesTable">
+            <thead>
+                <tr>
+                    <th class="sortable" data-col="0">Candidate <span class="sort-icon fa-solid fa-sort"></span></th>
+                    <th class="sortable d-none d-md-table-cell" data-col="1">Skills</th>
+                    <th class="sortable" data-col="2">ATS <span class="sort-icon fa-solid fa-sort"></span></th>
+                    <th class="sortable d-none d-lg-table-cell" data-col="3">ML Score <span class="sort-icon fa-solid fa-sort"></span></th>
+                    <th class="d-none d-xl-table-cell">Verdict</th>
+                    <th class="sortable d-none d-xl-table-cell" data-col="5">Exp <span class="sort-icon fa-solid fa-sort"></span></th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if candidates %}
+                    {% for c in candidates %}
+                    {% set profile = c.profile %}
+                    {% set score   = c.score %}
+                    <tr data-name="{{ (profile.name or '') | lower }}" data-email="{{ (profile.email or '') | lower }}">
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div style="width:36px;height:36px;background:var(--gradient-brand);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:700;color:white;flex-shrink:0;">
+                                    {{ (profile.name or 'U')[0]|upper }}
+                                </div>
+                                <div>
+                                    <div style="font-weight:600;font-size:0.875rem;color:var(--color-text);">{{ profile.name or 'Unknown' }}</div>
+                                    <div style="font-size:0.75rem;color:var(--color-text-muted);">{{ profile.email or '—' }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="d-none d-md-table-cell">
+                            <div class="d-flex flex-wrap gap-1" style="max-width:200px;">
+                                {% if profile.skills %}
+                                    {% for sk in profile.skills_list()[:4] %}
+                                    <span class="skill-tag">{{ sk }}</span>
+                                    {% endfor %}
+                                    {% if profile.skills_list()|length > 4 %}
+                                    <span class="skill-tag badge-grey">+{{ profile.skills_list()|length - 4 }}</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span style="color:var(--color-text-faint);font-size:0.78rem;">—</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            {% if score %}
+                            <div style="font-weight:700;font-size:0.9rem;color:var(--color-text);">{{ score.ats_score|int }}%</div>
+                            <div style="height:4px;background:var(--color-bg-tertiary);border-radius:4px;width:60px;margin-top:4px;overflow:hidden;">
+                                <div style="height:100%;width:{{ score.ats_score|int }}%;background:var(--gradient-brand);border-radius:4px;"></div>
+                            </div>
+                            {% else %}<span style="color:var(--color-text-faint);font-size:0.78rem;">—</span>{% endif %}
+                        </td>
+                        <td class="d-none d-lg-table-cell">
+                            {% if score and score.ml_score %}
+                            <div style="font-weight:700;font-size:0.9rem;color:var(--color-text);">{{ score.ml_score|round(1) }}%</div>
+                            <div style="height:4px;background:var(--color-bg-tertiary);border-radius:4px;width:60px;margin-top:4px;overflow:hidden;">
+                                <div style="height:100%;width:{{ score.ml_score|int }}%;background:linear-gradient(90deg,#16a34a,#22c55e);border-radius:4px;"></div>
+                            </div>
+                            {% else %}<span style="color:var(--color-text-faint);font-size:0.78rem;">—</span>{% endif %}
+                        </td>
+                        <td class="d-none d-xl-table-cell">
+                            {% if score %}
+                                {% set v = score.verdict or '' %}
+                                <span class="verdict-pill {% if 'hire' in v|lower %}verdict-hire{% elif 'possible' in v|lower %}verdict-possible{% else %}verdict-reject{% endif %}">
+                                    <i class="fa-solid {% if 'hire' in v|lower %}fa-circle-check{% elif 'possible' in v|lower %}fa-circle-minus{% else %}fa-circle-xmark{% endif %} me-1"></i>
+                                    {{ v or 'Unscored' }}
+                                </span>
+                            {% else %}<span class="badge badge-grey">Unscored</span>{% endif %}
+                        </td>
+                        <td class="d-none d-xl-table-cell" style="font-size:0.875rem;color:var(--color-text);">
+                            {{ profile.years_experience or '—' }} {% if profile.years_experience %}yrs{% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-2">
+                                <a href="{{ url_for('parser.candidate_profile', resume_id=c.resume.id) }}"
+                                   class="btn btn-primary btn-sm" title="View Profile">
+                                    <i class="fa-solid fa-id-badge me-1"></i>Profile
+                                </a>
+                                <a href="{{ url_for('parser.candidate_score', resume_id=c.resume.id) }}"
+                                   class="btn btn-secondary btn-sm d-none d-sm-inline-flex" title="Score Report">
+                                    <i class="fa-solid fa-chart-line"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-5" style="color:var(--color-text-muted);">
+                        <i class="fa-solid fa-users" style="font-size:2.5rem;display:block;margin-bottom:.75rem;"></i>
+                        No candidates match the current filters.
+                    </td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Live client-side search filter
+const searchInput = document.getElementById('liveSearch');
+const tbody = document.querySelector('#candidatesTable tbody');
+const countBadge = document.getElementById('visibleCount');
+
+if (searchInput && tbody) {
+    searchInput.addEventListener('input', () => {
+        const q = searchInput.value.toLowerCase().trim();
+        let visible = 0;
+        tbody.querySelectorAll('tr[data-name]').forEach(row => {
+            const name  = row.dataset.name  || '';
+            const email = row.dataset.email || '';
+            const match = !q || name.includes(q) || email.includes(q);
+            row.classList.toggle('hidden-row', !match);
+            row.classList.toggle('match-highlight', !!q && match);
+            if (match) visible++;
+        });
+        if (countBadge) countBadge.textContent = visible;
+    });
+}
+
+// Column sort
+document.querySelectorAll('th.sortable').forEach(th => {
+    th.addEventListener('click', () => {
+        const col = parseInt(th.dataset.col);
+        const asc = !th.classList.contains('sort-asc');
+        document.querySelectorAll('th.sortable').forEach(t => t.classList.remove('sort-asc','sort-desc'));
+        th.classList.add(asc ? 'sort-asc' : 'sort-desc');
+        const rows = [...tbody.querySelectorAll('tr[data-name]')];
+        rows.sort((a,b) => {
+            const av = a.cells[col]?.textContent.trim() || '';
+            const bv = b.cells[col]?.textContent.trim() || '';
+            const an = parseFloat(av), bn = parseFloat(bv);
+            return asc
+                ? (isNaN(an) ? av.localeCompare(bv) : an - bn)
+                : (isNaN(an) ? bv.localeCompare(av) : bn - an);
+        });
+        rows.forEach(r => tbody.appendChild(r));
+    });
+});
+</script>
+{% endblock %}

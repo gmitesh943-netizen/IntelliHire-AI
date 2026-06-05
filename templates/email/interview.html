@@ -1,0 +1,46 @@
+{% extends "email/email_base.html" %}
+
+{% block title %}Interview Invitation - IntelliHire AI{% endblock %}
+
+{% block content %}
+<h2>Interview Invitation</h2>
+<p>Dear {{ candidate_name }},</p>
+<p>We are pleased to invite you to an interview for the <span class="text-white"><strong>{{ job_title }}</strong></span> position. We are excited to learn more about your experience and discuss how your skills align with our goals.</p>
+
+<div class="callout-box">
+    <p><strong>Interview Details:</strong></p>
+    <table cellpadding="0" cellspacing="0" width="100%" style="margin-top: 10px; border-collapse: collapse;">
+        <tr>
+            <td width="30%" style="color: #9ca3af; padding: 4px 0; font-weight: 600;">Date:</td>
+            <td style="color: #ffffff; padding: 4px 0;">{{ interview_date }}</td>
+        </tr>
+        <tr>
+            <td width="30%" style="color: #9ca3af; padding: 4px 0; font-weight: 600;">Time:</td>
+            <td style="color: #ffffff; padding: 4px 0;">{{ interview_time }}</td>
+        </tr>
+        {% if meeting_link %}
+        <tr>
+            <td width="30%" style="color: #9ca3af; padding: 4px 0; font-weight: 600;">Platform/Link:</td>
+            <td style="color: #ffffff; padding: 4px 0;"><a href="{{ meeting_link }}" style="color: #818cf8; text-decoration: underline;">Join Interview Session</a></td>
+        </tr>
+        {% endif %}
+    </table>
+</div>
+
+{% if additional_info %}
+<p><strong>Additional notes from the interviewer:</strong><br>
+<span style="color: #cbd5e1; font-style: italic;">"{{ additional_info }}"</span></p>
+{% endif %}
+
+<p>Please review the details above and confirm your availability. If you need to reschedule or have any questions prior to the interview, please let us know as soon as possible.</p>
+
+<div class="btn-container">
+    <a href="{{ meeting_link or '#' }}" class="btn-action">Confirm & Join Interview</a>
+</div>
+
+<p>We look forward to speaking with you soon.</p>
+
+<p>Best regards,<br>
+<strong class="text-white">The Hiring Team</strong><br>
+IntelliHire AI</p>
+{% endblock %}

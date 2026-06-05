@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}AI Assistant | {{ app_name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── Chatbot Index Page ───────────────────────────────────────────── */
+.chatbot-hero {
+    padding: 6rem 0 3rem;
+    background: radial-gradient(ellipse at top left, rgba(220,38,38,.15) 0%, transparent 60%),
+                radial-gradient(ellipse at bottom right, rgba(220,38,38,.08) 0%, transparent 60%);
+}
+.chatbot-hero h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; }
+.persona-card {
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(220,38,38,.25);
+    border-radius: 1.25rem;
+    padding: 2rem;
+    transition: all .3s ease;
+    cursor: pointer;
+    text-align: center;
+}
+.persona-card:hover {
+    background: rgba(220,38,38,.08);
+    border-color: rgba(220,38,38,.6);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 32px rgba(220,38,38,.18);
+}
+.persona-icon {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; margin: 0 auto 1rem;
+}
+.persona-candidate .persona-icon { background: rgba(59,130,246,.15); color: #3b82f6; }
+.persona-hr .persona-icon        { background: rgba(220,38,38,.15);  color: #dc2626; }
+.session-card {
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 1rem;
+    padding: 1rem 1.25rem;
+    transition: all .25s;
+    display: flex; align-items: center; gap: 1rem;
+}
+.session-card:hover {
+    border-color: rgba(220,38,38,.35);
+    background: rgba(220,38,38,.05);
+}
+.session-dot {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+.session-dot.candidate { background: #3b82f6; }
+.session-dot.hr        { background: #dc2626; }
+.session-meta { flex-grow: 1; min-width: 0; }
+.session-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session-time  { font-size: .75rem; color: rgba(255,255,255,.4); }
+.badge-persona {
+    font-size: .65rem; padding: .25em .6em; border-radius: .4rem;
+    font-weight: 600; text-transform: uppercase; letter-spacing: .05em;
+}
+.badge-candidate { background: rgba(59,130,246,.2); color: #93c5fd; }
+.badge-hr        { background: rgba(220,38,38,.2);  color: #fca5a5; }
+.section-title { font-size: 1.1rem; font-weight: 700; color: rgba(255,255,255,.85); margin-bottom: 1rem; }
+.empty-state { text-align: center; padding: 3rem 1rem; color: rgba(255,255,255,.3); }
+.empty-state i { font-size: 3rem; display: block; margin-bottom: 1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chatbot-hero">
+    <div class="container">
+        <div class="text-center mb-5">
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3"
+                 style="background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.3)">
+                <i class="fa-solid fa-brain" style="color:#dc2626"></i>
+                <span style="font-size:.85rem;color:rgba(255,255,255,.7)">Powered by GPT-4o</span>
+            </div>
+            <h1 class="mb-2">Your <span style="color:#dc2626">AI Assistant</span></h1>
+            <p class="text-muted">Smart career coaching and hiring intelligence, instantly available.</p>
+        </div>
+
+        <!-- ── Persona Selection ── -->
+        <div class="row g-4 justify-content-center mb-5">
+            <!-- Candidate Persona -->
+            <div class="col-sm-6 col-lg-4">
+                <form action="{{ url_for('chatbot.new_session') }}" method="post">
+                    <input type="hidden" name="persona" value="candidate">
+                    <button type="submit" class="persona-card persona-candidate w-100 border-0 bg-transparent text-white">
+                        <div class="persona-icon"><i class="fa-solid fa-heart"></i></div>
+                        <h5 class="fw-bold mb-2">Career Success Guide</h5>
+                        <p class="text-muted small mb-3">
+                            Resume advice, ATS score tips, interview prep, job search strategy — tailored to your profile.
+                        </p>
+                        <span class="badge badge-candidate">For Candidates</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- HR Persona (admin only) -->
+            {% if role == 'admin' %}
+            <div class="col-sm-6 col-lg-4">
+                <form action="{{ url_for('chatbot.new_session') }}" method="post">
+                    <input type="hidden" name="persona" value="hr">
+                    <button type="submit" class="persona-card persona-hr w-100 border-0 bg-transparent text-white">
+                        <div class="persona-icon"><i class="fa-solid fa-briefcase"></i></div>
+                        <h5 class="fw-bold mb-2">HR Talent Co-Pilot</h5>
+                        <p class="text-muted small mb-3">
+                            Candidate shortlisting, JD writing, bias-aware hiring, compensation benchmarks — for HR teams.
+                        </p>
+                        <span class="badge badge-hr">For HR / Admin</span>
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- ── Past Sessions ── -->
+        {% if sessions %}
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <p class="section-title"><i class="fa-solid fa-clock-rotate-left me-2" style="color:#dc2626"></i>Recent Conversations</p>
+                <div class="d-flex flex-column gap-2">
+                    {% for s in sessions %}
+                    <a href="{{ url_for('chatbot.chat_view', session_id=s.id) }}" class="session-card text-decoration-none text-white">
+                        <div class="session-dot {{ s.persona }}"></div>
+                        <div class="session-meta">
+                            <div class="session-title">{{ s.title or 'Untitled Session' }}</div>
+                            <div class="session-time">{{ s.updated_at.strftime('%b %d, %Y · %H:%M') if s.updated_at else '' }}</div>
+                        </div>
+                        <span class="badge badge-{{ s.persona }}">{{ 'Career Guide' if s.persona == 'candidate' else 'HR Co-Pilot' }}</span>
+                        <form action="{{ url_for('chatbot.delete_chat_session', session_id=s.id) }}" method="post"
+                              onsubmit="return confirm('Delete this conversation?')">
+                            <button type="submit" class="btn btn-sm btn-link text-danger p-0 ms-2" title="Delete">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </form>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fa-solid fa-comments"></i>
+            <p>No conversations yet. Start a new chat above!</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

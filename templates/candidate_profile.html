@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-hero py-5">
+    <div class="container pt-5 mt-4">
+        <!-- Header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3 mb-4 animate-fade-up">
+            <div>
+                <span class="section-label">Candidate Profile Dashboard</span>
+                <h1 class="page-title mb-1 text-gradient">{{ profile.name }}</h1>
+                <p class="page-desc mb-2">
+                    Extracted details for resume: <strong>{{ resume.file_name }}</strong>
+                </p>
+                <div class="d-flex align-items-center gap-2 mt-2">
+                    <span class="badge bg-success parsing-status-badge">
+                        <i class="fa-solid fa-shield-halved me-1"></i>Information Extracted
+                    </span>
+                    <span class="badge bg-primary-soft text-primary-hover border border-primary-subtle px-3 py-1">
+                        <i class="fa-solid fa-chart-line me-1"></i>Completeness: {{ completeness }}%
+                    </span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('parser.export_candidate_pdf', resume_id=resume.id) }}" class="btn btn-primary">
+                    <i class="fa-solid fa-file-pdf me-2"></i>Export PDF
+                </a>
+                <a href="{{ url_for('parser.extract_info', resume_id=resume.id) }}" class="btn btn-outline-light">
+                    <i class="fa-solid fa-rotate me-2"></i>Re-run Extraction
+                </a>
+                <a href="{{ url_for('parser.resume_preview', resume_id=resume.id) }}" class="btn btn-outline-secondary">
+                    <i class="fa-solid fa-arrow-left me-2"></i>Resume Preview
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-4 animate-fade-up delay-1">
+            <!-- Left Side: Profile Card & Contact Info -->
+            <div class="col-lg-4">
+                <div class="d-flex flex-column gap-4">
+                    <!-- Profile Highlight Card -->
+                    <div class="card card-glass border-0 text-center overflow-hidden relative">
+                        <div class="profile-card-glow"></div>
+                        <div class="card-body p-4 position-relative z-index-1">
+                            <div class="candidate-avatar mx-auto mb-3">
+                                {{ profile.name[0]|upper if profile.name else '?' }}
+                            </div>
+                            <h2 class="h4 text-white font-weight-bold mb-1">{{ profile.name }}</h2>
+                            <p class="text-accent small text-uppercase tracking-wider font-weight-bold mb-3">
+                                {{ profile.experience }} Years Experience
+                            </p>
+                            
+                            <!-- Profile Completeness Indicator -->
+                            <div class="mt-4 pt-3 border-top border-secondary-subtle">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="text-muted-small uppercase tracking-wider">Completeness</span>
+                                    <span class="text-white font-weight-bold">{{ completeness }}%</span>
+                                </div>
+                                <div class="progress-bar-container bg-dark-subtle rounded-pill overflow-hidden" style="height: 8px;">
+                                    <div class="progress-bar-fill bg-info rounded-pill" style="width: {{ completeness }}%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contact Details Card -->
+                    <div class="card card-glass border-0">
+                        <div class="card-body p-4">
+                            <h3 class="h6 text-muted text-uppercase tracking-wider mb-4 border-bottom border-secondary-subtle pb-2">
+                                <i class="fa-solid fa-address-card me-2 text-accent"></i>Contact & Socials
+                            </h3>
+                            
+                            <div class="d-flex flex-column gap-3">
+                                <!-- Email -->
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="contact-icon bg-success-soft"><i class="fa-solid fa-envelope"></i></div>
+                                    <div class="flex-grow-1 overflow-hidden">
+                                        <span class="text-muted-small d-block text-uppercase tracking-wider">Email Address</span>
+                                        <span class="text-white font-weight-bold text-truncate d-block">{{ profile.email or 'Not Extracted' }}</span>
+                                    </div>
+                                    {% if profile.email %}
+                                    <span class="badge bg-success-soft border border-success-subtle align-self-center">{{ (profile.email_confidence * 100)|int }}%</span>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Phone -->
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="contact-icon bg-info-soft"><i class="fa-solid fa-phone"></i></div>
+                                    <div class="flex-grow-1 overflow-hidden">
+                                        <span class="text-muted-small d-block text-uppercase tracking-wider">Phone Number</span>
+                                        <span class="text-white font-weight-bold d-block">{{ profile.phone or 'Not Extracted' }}</span>
+                                    </div>
+                                    {% if profile.phone %}
+                                    <span class="badge bg-info-soft border border-info-subtle align-self-center">{{ (profile.phone_confidence * 100)|int }}%</span>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- LinkedIn -->
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="contact-icon bg-primary-soft"><i class="fa-brands fa-linkedin"></i></div>
+                                    <div class="flex-grow-1 overflow-hidden">
+                                        <span class="text-muted-small d-block text-uppercase tracking-wider">LinkedIn Profile</span>
+                                        {% if profile.linkedin %}
+                                        <a href="{{ profile.linkedin }}" target="_blank" class="text-accent text-decoration-none font-weight-bold text-truncate d-block">
+                                            LinkedIn Profile <i class="fa-solid fa-arrow-up-right-from-square ms-1" style="font-size: 0.8rem;"></i>
+                                        </a>
+                                        {% else %}
+                                        <span class="text-muted d-block">Not Found</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                
+                                <!-- GitHub -->
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="contact-icon bg-secondary-soft"><i class="fa-brands fa-github"></i></div>
+                                    <div class="flex-grow-1 overflow-hidden">
+                                        <span class="text-muted-small d-block text-uppercase tracking-wider">GitHub Account</span>
+                                        {% if profile.github %}
+                                        <a href="{{ profile.github }}" target="_blank" class="text-accent text-decoration-none font-weight-bold text-truncate d-block">
+                                            GitHub Profile <i class="fa-solid fa-arrow-up-right-from-square ms-1" style="font-size: 0.8rem;"></i>
+                                        </a>
+                                        {% else %}
+                                        <span class="text-muted d-block">Not Found</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Details, Experience, Education, Certs -->
+            <div class="col-lg-8">
+                <div class="d-flex flex-column gap-4">
+                    <!-- Core Details Grid -->
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="card card-glass border-0 h-100">
+                                <div class="card-body p-4">
+                                    <div class="d-flex justify-content-between align-items-start mb-3">
+                                        <span class="text-muted-small text-uppercase tracking-wider">Years of Experience</span>
+                                        <span class="badge bg-warning-soft border border-warning-subtle">{{ (profile.experience_confidence * 100)|int }}% Match</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="detail-number text-gradient">{{ profile.experience }}</div>
+                                        <div>
+                                            <h4 class="h5 mb-0 text-white font-weight-bold">Years Active</h4>
+                                            <p class="text-muted mb-0 small">Extracted from employment descriptions</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card card-glass border-0 h-100">
+                                <div class="card-body p-4">
+                                    <div class="d-flex justify-content-between align-items-start mb-3">
+                                        <span class="text-muted-small text-uppercase tracking-wider">Education Level</span>
+                                        <span class="badge bg-success-soft border border-success-subtle">{{ (profile.education_confidence * 100)|int }}% NER</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="detail-icon bg-success-soft"><i class="fa-solid fa-graduation-cap"></i></div>
+                                        <div>
+                                            <h4 class="h5 mb-0 text-white font-weight-bold">Structured Degrees</h4>
+                                            <p class="text-muted mb-0 small">Identified academic credentials</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Education Details Breakdown -->
+                    <div class="card card-glass border-0">
+                        <div class="card-body p-4">
+                            <h3 class="h6 text-muted text-uppercase tracking-wider mb-4 border-bottom border-secondary-subtle pb-2">
+                                <i class="fa-solid fa-graduation-cap me-2 text-accent"></i>Extracted Education Details
+                            </h3>
+                            {% if profile.education %}
+                            <div class="p-3 bg-dark-subtle rounded-3 border border-secondary">
+                                <p class="text-white font-weight-bold mb-1"><i class="fa-solid fa-award text-accent me-2"></i>{{ profile.education }}</p>
+                                <p class="text-muted-small mb-0">Extracted using spaCy Named Entity Recognition (NER) models.</p>
+                            </div>
+                            {% else %}
+                            <p class="text-muted mb-0"><i class="fa-solid fa-circle-info me-2"></i>No academic degree details extracted.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Certifications Details Breakdown -->
+                    <div class="card card-glass border-0">
+                        <div class="card-body p-4">
+                            <h3 class="h6 text-muted text-uppercase tracking-wider mb-4 border-bottom border-secondary-subtle pb-2">
+                                <i class="fa-solid fa-certificate me-2 text-accent"></i>Extracted Certifications
+                            </h3>
+                            {% if certs %}
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for cert in certs %}
+                                <span class="badge bg-warning text-dark border border-warning-subtle px-3 py-2 font-weight-bold">
+                                    <i class="fa-solid fa-bookmark me-1"></i>{{ cert }}
+                                </span>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <p class="text-muted mb-0"><i class="fa-solid fa-circle-info me-2"></i>No standard professional certifications detected.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Custom Styling and CSS gradients for visuals -->
+<style>
+    /* Card Accent Elements */
+    .profile-card-glow {
+        position: absolute;
+        top: -60px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 140px;
+        height: 140px;
+        border-radius: 50%;
+        background: var(--color-primary);
+        filter: blur(50px);
+        opacity: 0.25;
+        pointer-events: none;
+    }
+
+    .candidate-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: var(--gradient-brand);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.2rem;
+        font-weight: 800;
+        color: #fff;
+        box-shadow: 0 0 20px rgba(99, 102, 241, 0.4);
+        border: 2px solid rgba(255, 255, 255, 0.15);
+    }
+
+    /* Contact Details Grid Icons */
+    .contact-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    .detail-number {
+        font-family: var(--font-display);
+        font-size: 3rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .detail-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        flex-shrink: 0;
+    }
+
+    /* Dynamic Soft Palette */
+    .bg-success-soft {
+        background: rgba(34, 197, 94, 0.15) !important;
+        color: #4ade80 !important;
+    }
+    .bg-info-soft {
+        background: rgba(220, 38, 38, 0.15) !important;
+        color: #ef4444 !important;
+    }
+    .bg-warning-soft {
+        background: rgba(234, 179, 8, 0.15) !important;
+        color: #facc15 !important;
+    }
+    .bg-primary-soft {
+        background: rgba(220, 38, 38, 0.18) !important;
+        color: #ef4444 !important;
+    }
+    .bg-secondary-soft {
+        background: rgba(148, 163, 184, 0.15) !important;
+        color: #cbd5e1 !important;
+    }
+</style>
+{% endblock %}

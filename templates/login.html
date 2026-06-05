@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container py-5">
+        <div class="row justify-content-center min-vh-100 align-items-center py-5">
+            <div class="col-md-9 col-lg-7 col-xl-5 animate-fade-up">
+                <div class="auth-card p-4 p-md-5">
+                    <!-- Header -->
+                    <div class="text-center mb-4">
+                        <div class="d-inline-flex align-items-center justify-content-center mb-3"
+                             style="width:56px;height:56px;background:var(--color-primary-light);border-radius:var(--radius-lg);">
+                            <i class="fa-solid fa-user" style="font-size:1.5rem;color:var(--color-primary);"></i>
+                        </div>
+                        <span class="section-label d-block mb-2">Candidate Portal</span>
+                        <h1 class="page-title h3 mb-1">Welcome back</h1>
+                        <p class="text-muted-body small mb-0">Sign in to your IntelliHire AI account</p>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('auth.login', next=next_url) }}" class="auth-form" novalidate>
+                        <input type="hidden" name="next" value="{{ next_url }}">
+
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email address</label>
+                            <input type="email"
+                                   class="form-control form-control-lg {% if errors.get('email') %}is-invalid{% endif %}"
+                                   id="email" name="email"
+                                   value="{{ form_data.get('email', '') }}"
+                                   placeholder="you@email.com"
+                                   required autocomplete="email">
+                            {% if errors.get('email') %}
+                            <div class="invalid-feedback">{{ errors.email }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <div class="input-group input-group-lg">
+                                <input type="password"
+                                       class="form-control {% if errors.get('password') %}is-invalid{% endif %}"
+                                       id="password" name="password"
+                                       placeholder="••••••••"
+                                       required autocomplete="current-password"
+                                       minlength="8">
+                                <button class="btn btn-secondary password-toggle" type="button"
+                                        data-target="password" aria-label="Toggle password">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                            </div>
+                            {% if errors.get('password') %}
+                            <div class="invalid-feedback d-block">{{ errors.password }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="remember" name="remember"
+                                       {% if form_data.get('remember') %}checked{% endif %}>
+                                <label class="form-check-label small" for="remember">Remember me</label>
+                            </div>
+                            <a href="{{ url_for('auth.register') }}" class="small text-accent fw-semibold">Create account</a>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100 btn-glow">
+                            <i class="fa-solid fa-right-to-bracket me-2"></i>Sign In
+                        </button>
+                    </form>
+
+                    <div class="divider"></div>
+                    <p class="text-center mb-0 small text-muted-body">
+                        Administrator? <a href="{{ url_for('auth.admin_login') }}" class="text-accent fw-semibold">Admin login →</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

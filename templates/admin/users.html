@@ -1,0 +1,237 @@
+{% extends "admin/base.html" %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <p class="text-muted-body mb-0">Register administrators, manage candidates, and update credentials.</p>
+    </div>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
+        <i class="fa-solid fa-user-plus me-2"></i>Add System User
+    </button>
+</div>
+
+<!-- Filters -->
+<div class="admin-table-card mb-4">
+    <div class="p-4">
+        <form method="GET" action="{{ url_for('admin.users') }}" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label">Search Name or Email</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <input type="text" class="form-control" name="search" value="{{ search }}" placeholder="Search name or email...">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Role</label>
+                <select class="form-select" name="role">
+                    <option value="all" {% if selected_role=='all' %}selected{% endif %}>All Roles</option>
+                    <option value="admin" {% if selected_role=='admin' %}selected{% endif %}>Administrator</option>
+                    <option value="candidate" {% if selected_role=='candidate' %}selected{% endif %}>Candidate</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100"><i class="fa-solid fa-filter me-1"></i>Filter</button>
+                <a href="{{ url_for('admin.users') }}" class="btn btn-secondary w-100"><i class="fa-solid fa-rotate-left me-1"></i>Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Users Table -->
+<div class="admin-table-card">
+    <div class="admin-table-header">
+        <h5><i class="fa-solid fa-shield-halved text-accent me-2"></i>System Accounts ({{ users|length }})</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-premium align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Resumes</th>
+                    <th>Created</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if users %}
+                    {% for item in users %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div style="width:36px;height:36px;background:var(--gradient-brand);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:700;color:white;flex-shrink:0;">
+                                    {{ item.user.full_name[0]|upper }}
+                                </div>
+                                <span style="font-weight:600;color:var(--color-text);font-size:0.875rem;">{{ item.user.full_name }}</span>
+                            </div>
+                        </td>
+                        <td style="font-size:0.875rem;color:var(--color-text-muted);">{{ item.user.email }}</td>
+                        <td>
+                            <span class="badge {% if item.user.role == 'admin' %}badge-red{% else %}badge-grey{% endif %}">{{ item.user.role|capitalize }}</span>
+                        </td>
+                        <td>
+                            <span class="badge badge-blue">{{ item.resumes_count }} files</span>
+                        </td>
+                        <td style="font-size:0.8rem;color:var(--color-text-muted);">{{ item.user.created_at.strftime('%b %d, %Y') }}</td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-2">
+                                <button class="btn btn-secondary btn-sm"
+                                        onclick="openResetPasswordModal({{ item.user.id }}, {{ item.user.full_name|tojson }})"
+                                        title="Reset Password">
+                                    <i class="fa-solid fa-key me-1"></i>Reset
+                                </button>
+                                <button class="btn btn-secondary btn-sm"
+                                        onclick="openEditUserModal({{ item.user.id }}, {{ item.user.full_name|tojson }}, {{ item.user.email|tojson }}, {{ item.user.role|tojson }})"
+                                        title="Edit User">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <form action="{{ url_for('admin.delete_user', user_id=item.user.id) }}" method="POST"
+                                      onsubmit="return confirm('Delete this user permanently? All their resumes will also be removed.');" class="m-0">
+                                    <button type="submit" class="btn btn-sm"
+                                            style="background:var(--color-danger-bg);color:var(--color-danger);border:none;"
+                                            {% if g.current_user and g.current_user.id == item.user.id %}disabled title="Cannot delete yourself"{% endif %}>
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-5" style="color:var(--color-text-muted);">
+                        <i class="fa-solid fa-shield-halved" style="font-size:2.5rem;display:block;margin-bottom:.75rem;"></i>
+                        No users match search criteria.
+                    </td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal styles shared -->
+<style>
+.modal-content { background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-xl); }
+.modal-header { background:var(--color-bg-secondary); border-bottom:1px solid var(--color-border); border-radius:var(--radius-xl) var(--radius-xl) 0 0; }
+.modal-footer { border-top:1px solid var(--color-border); }
+</style>
+
+<!-- Add User Modal -->
+<div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header p-4">
+                <h5 class="modal-title fw-bold" id="addUserModalLabel"><i class="fa-solid fa-user-plus text-accent me-2"></i>Add System User</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('admin.add_user') }}" method="POST">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-control" name="full_name" placeholder="e.g. Jane Doe" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" class="form-control" name="email" placeholder="jane@intellihire.ai" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Initial Password</label>
+                        <input type="password" class="form-control" name="password" placeholder="Min. 6 characters" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Account Role</label>
+                        <select class="form-select" name="role" required>
+                            <option value="candidate">Candidate</option>
+                            <option value="admin">Administrator</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer p-4 gap-2">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Register User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal fade" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header p-4">
+                <h5 class="modal-title fw-bold" id="editUserModalLabel"><i class="fa-solid fa-pen-to-square text-accent me-2"></i>Edit User Account</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editUserForm" method="POST" action="">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-control" id="edit_full_name" name="full_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" class="form-control" id="edit_email" name="email" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Account Role</label>
+                        <select class="form-select" id="edit_role_select" name="role" required>
+                            <option value="candidate">Candidate</option>
+                            <option value="admin">Administrator</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer p-4 gap-2">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Reset Password Modal -->
+<div class="modal fade" id="resetPasswordModal" tabindex="-1" aria-labelledby="resetPasswordModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header p-4">
+                <h5 class="modal-title fw-bold" id="resetPasswordModalLabel"><i class="fa-solid fa-key text-accent me-2"></i>Reset Password</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="resetPasswordForm" method="POST" action="">
+                <div class="modal-body p-4">
+                    <p style="font-size:0.875rem;color:var(--color-text-muted);">Resetting password for: <strong id="reset_user_name" style="color:var(--color-text);">User</strong></p>
+                    <div class="mb-3">
+                        <label class="form-label">New Password</label>
+                        <input type="password" class="form-control" id="reset_password" name="password" placeholder="Enter new password..." required>
+                    </div>
+                </div>
+                <div class="modal-footer p-4 gap-2">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openEditUserModal(userId, fullName, email, role) {
+    document.getElementById('editUserForm').action = `/admin/users/edit/${userId}`;
+    document.getElementById('edit_full_name').value = fullName;
+    document.getElementById('edit_email').value = email;
+    document.getElementById('edit_role_select').value = role;
+    new bootstrap.Modal(document.getElementById('editUserModal')).show();
+}
+function openResetPasswordModal(userId, fullName) {
+    document.getElementById('resetPasswordForm').action = `/admin/users/reset-password/${userId}`;
+    document.getElementById('reset_user_name').textContent = fullName;
+    document.getElementById('reset_password').value = '';
+    new bootstrap.Modal(document.getElementById('resetPasswordModal')).show();
+}
+</script>
+{% endblock %}

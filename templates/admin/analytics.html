@@ -1,0 +1,943 @@
+{% extends "admin/base.html" %}
+
+{% block extra_head %}
+<!-- Chart.js v4 -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<!-- Chart.js Data Labels Plugin -->
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+
+<style>
+  /* ── Layout ──────────────────────────────────────────────── */
+  .analytics-section-title {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    margin: 2rem 0 1rem 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .analytics-section-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--color-border);
+  }
+
+  /* ── KPI Cards ────────────────────────────────────────────── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 16px;
+    margin-bottom: 2rem;
+  }
+  .kpi-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.25s, box-shadow 0.25s;
+    cursor: default;
+  }
+  .kpi-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 14px 14px 0 0;
+  }
+  .kpi-card.indigo::before  { background: var(--gradient-brand); }
+  .kpi-card.emerald::before { background: linear-gradient(90deg, var(--color-success), #4ade80); }
+  .kpi-card.amber::before   { background: linear-gradient(90deg, var(--color-warning), #facc15); }
+  .kpi-card.rose::before    { background: linear-gradient(90deg, var(--color-danger), #fca5a5); }
+  .kpi-card.cyan::before    { background: linear-gradient(90deg, #06b6d4, #67e8f9); }
+  .kpi-card.violet::before  { background: linear-gradient(90deg, #8b5cf6, #c4b5fd); }
+  .kpi-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+  }
+  .kpi-value {
+    font-size: 1.85rem;
+    font-weight: 800;
+    color: var(--color-text);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .kpi-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .kpi-icon {
+    position: absolute;
+    top: 14px; right: 16px;
+    font-size: 1.4rem;
+    opacity: 0.15;
+    color: var(--color-text);
+  }
+
+  /* ── Chart Cards ──────────────────────────────────────────── */
+  .chart-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow-xs);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: box-shadow 0.25s, transform 0.25s;
+  }
+  .chart-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .chart-header {
+    padding: 20px 22px 0 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .chart-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .chart-subtitle {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    margin-top: 2px;
+  }
+  .chart-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .badge-indigo  { background: var(--color-primary-subtle);  color: var(--color-primary); }
+  .badge-emerald { background: var(--color-success-bg); color: var(--color-success); }
+  .badge-amber   { background: var(--color-warning-bg); color: var(--color-warning); }
+  .badge-rose    { background: var(--color-danger-bg);  color: var(--color-danger); }
+  .badge-cyan    { background: rgba(6,182,212,0.1);  color: #0891b2; }
+  .badge-violet  { background: rgba(139,92,246,0.1); color: #7c3aed; }
+
+  .chart-body {
+    padding: 16px 22px 20px 22px;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+  }
+  .chart-wrap.h-260 { height: 260px; }
+  .chart-wrap.h-320 { height: 320px; }
+  .chart-wrap.h-380 { height: 380px; }
+
+  /* ── Avg Badge ────────────────────────────────────────────── */
+  .avg-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-text-body);
+    background: var(--color-bg-secondary);
+    border-radius: 8px;
+    padding: 4px 10px;
+  }
+
+  /* ── Loading Spinner ──────────────────────────────────────── */
+  .chart-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 260px;
+    color: var(--color-text-muted);
+    gap: 10px;
+    font-size: 0.875rem;
+  }
+  .spinner-ring {
+    width: 28px; height: 28px;
+    border: 3px solid var(--color-border);
+    border-top-color: var(--color-primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Refresh button ───────────────────────────────────────── */
+  .btn-refresh {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    color: var(--color-text-body);
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-refresh:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+    background: var(--color-primary-subtle);
+  }
+  .btn-refresh.loading i { animation: spin 0.8s linear infinite; }
+
+  /* ── Page header ──────────────────────────────────────────── */
+  .analytics-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 1.75rem;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .analytics-topbar h2 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--color-text);
+    margin: 0;
+  }
+  .analytics-topbar p {
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    margin: 4px 0 0 0;
+  }
+
+  /* ── No data placeholder ─────────────────────────────────── */
+  .no-data {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 220px;
+    color: var(--color-text-faint);
+    gap: 10px;
+    font-size: 0.85rem;
+  }
+  .no-data i { font-size: 2.5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ── Page Header ──────────────────────────────────────────────────────── -->
+<div class="analytics-topbar">
+  <div>
+    <h2><i class="fa-solid fa-chart-line me-2" style="color:var(--color-primary);"></i>Analytics Dashboard</h2>
+    <p>Real-time insights across candidates, resumes, scores, skills, and hiring trends.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <div class="dropdown">
+      <button class="btn btn-outline-primary dropdown-toggle py-2 px-3" type="button" id="exportDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius: 8px; font-size: 0.8rem; font-weight: 600;">
+        <i class="fa-solid fa-download me-1"></i> Export Report
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="exportDropdown" style="font-size: 0.85rem;">
+        <li><a class="dropdown-item py-2" href="{{ url_for('admin.export_analytics_pdf') }}"><i class="fa-solid fa-file-pdf me-2 text-danger"></i>Download PDF Summary</a></li>
+        <li><a class="dropdown-item py-2" href="{{ url_for('admin.export_analytics_excel') }}"><i class="fa-solid fa-file-excel me-2 text-success"></i>Download Excel Sheets</a></li>
+      </ul>
+    </div>
+    <button class="btn-refresh py-2 px-3" id="refreshBtn" onclick="loadAll()">
+      <i class="fa-solid fa-rotate"></i> Refresh
+    </button>
+  </div>
+</div>
+
+<!-- ── KPI Strip ────────────────────────────────────────────────────────── -->
+<div class="kpi-grid" id="kpiGrid">
+  <div class="chart-loading" style="grid-column:1/-1;height:80px;">
+    <div class="spinner-ring"></div> Loading metrics…
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     SECTION 1 — Monthly Trends
+     ════════════════════════════════════════════════════════════════════════ -->
+<div class="analytics-section-title"><i class="fa-solid fa-calendar-days"></i> Monthly Trends</div>
+<div class="row g-4 mb-4">
+  <div class="col-12">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title"><i class="fa-solid fa-chart-line text-accent"></i> Resume Uploads &amp; Candidate Registrations</p>
+          <p class="chart-subtitle">12-month trend — resumes uploaded vs. candidate profiles created</p>
+        </div>
+        <span class="chart-badge badge-rose">Line Chart</span>
+      </div>
+      <div class="chart-body">
+        <div class="chart-wrap h-320"><canvas id="monthlyTrendsChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     SECTION 2 — Candidate Analytics
+     ════════════════════════════════════════════════════════════════════════ -->
+<div class="analytics-section-title"><i class="fa-solid fa-users"></i> Candidate Analytics</div>
+<div class="row g-4 mb-4">
+  <!-- Experience breakdown -->
+  <div class="col-lg-5">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title"><i class="fa-solid fa-clock-rotate-left text-accent"></i> Experience Distribution</p>
+          <p class="chart-subtitle">Years of experience across all candidates</p>
+        </div>
+        <span class="chart-badge badge-rose" id="avgExpBadge">Avg —</span>
+      </div>
+      <div class="chart-body">
+        <div class="chart-wrap h-260"><canvas id="experienceChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <!-- Shortlist ratio -->
+  <div class="col-lg-4">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title"><i class="fa-solid fa-trophy text-success"></i> Shortlist Ratio</p>
+          <p class="chart-subtitle">Shortlisted vs. total candidates</p>
+        </div>
+        <span class="chart-badge badge-green">Pie Chart</span>
+      </div>
+      <div class="chart-body">
+        <div class="chart-wrap h-260"><canvas id="shortlistChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <!-- Hiring Verdict -->
+  <div class="col-lg-3">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title"><i class="fa-solid fa-circle-check text-warning"></i> Hiring Verdict</p>
+          <p class="chart-subtitle">ML hiring recommendation breakdown</p>
+        </div>
+        <span class="chart-badge badge-yellow">Doughnut</span>
+      </div>
+      <div class="chart-body">
+        <div class="chart-wrap h-260"><canvas id="verdictChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     SECTION 3 — Resume Analytics
+     ════════════════════════════════════════════════════════════════════════ -->
+<div class="analytics-section-title"><i class="fa-solid fa-file-lines"></i> Resume Analytics</div>
+<div class="row g-4 mb-4">
+  <!-- Resume parse status -->
+  <div class="col-lg-4">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title"><i class="fa-solid fa-chart-pie text-info"></i> Resume Parse Status</p>
+          <p class="chart-subtitle">Completed, pending, or failed parses</p>
+        </div>
+        <span class="chart-badge badge-blue">Doughnut</span>
+      </div>
+      <div class="chart-body">
+        <div class="chart-wrap h-260"><canvas id="resumeStatusChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <!-- Total Score Distribution -->
+  <div class="col-lg-8">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title"><i class="fa-solid fa-chart-column text-accent"></i> Candidate Total Score Distribution</p>
+          <p class="chart-subtitle">How candidates are spread across score bands</p>
+        </div>
+        <span class="chart-badge badge-rose">Bar Chart</span>
+      </div>
+      <div class="chart-body">
+        <div class="chart-wrap h-260"><canvas id="scoreDistChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     SECTION 4 — ATS & ML Score Analytics
+     ════════════════════════════════════════════════════════════════════════ -->
+<div class="analytics-section-title"><i class="fa-solid fa-brain"></i> ATS &amp; ML Score Analytics</div>
+<div class="row g-4 mb-4">
+  <!-- ATS Score Distribution -->
+  <div class="col-lg-6">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title"><i class="fa-solid fa-file-circle-check text-danger"></i> ATS Score Distribution</p>
+          <p class="chart-subtitle">Keyword-matching ATS scores across all resumes</p>
+        </div>
+        <span class="chart-badge badge-rose" id="avgAtsBadge">Avg —</span>
+      </div>
+      <div class="chart-body">
+        <div class="chart-wrap h-260"><canvas id="atsDistChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <!-- ML Score Distribution -->
+  <div class="col-lg-6">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title"><i class="fa-solid fa-brain text-success"></i> ML Score Distribution</p>
+          <p class="chart-subtitle">Machine-learning hiring probability distribution</p>
+        </div>
+        <span class="chart-badge badge-green" id="avgMlBadge">Avg —</span>
+      </div>
+      <div class="chart-body">
+        <div class="chart-wrap h-260"><canvas id="mlDistChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ATS vs ML side-by-side comparison -->
+<div class="row g-4 mb-4">
+  <div class="col-12">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title"><i class="fa-solid fa-chart-line text-accent"></i> ATS vs ML Score Comparison</p>
+          <p class="chart-subtitle">Grouped bar chart comparing ATS and ML score ranges side-by-side</p>
+        </div>
+        <span class="chart-badge badge-rose">Grouped Bar</span>
+      </div>
+      <div class="chart-body">
+        <div class="chart-wrap h-320"><canvas id="atsVsMlChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     SECTION 5 — Skill Analytics
+     ════════════════════════════════════════════════════════════════════════ -->
+<div class="analytics-section-title"><i class="fa-solid fa-tags"></i> Skill Analytics</div>
+<div class="row g-4 mb-4">
+  <div class="col-12">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title"><i class="fa-solid fa-tags text-accent"></i> Top 12 Most Common Skills in Talent Pool</p>
+          <p class="chart-subtitle">Skills ranked by frequency across all parsed resumes</p>
+        </div>
+        <span class="chart-badge badge-rose">Horizontal Bar</span>
+      </div>
+      <div class="chart-body">
+        <div class="chart-wrap h-380"><canvas id="skillsChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     SECTION 6 — Job Category Statistics
+     ════════════════════════════════════════════════════════════════════════ -->
+<div class="analytics-section-title"><i class="fa-solid fa-briefcase"></i> Job Category Statistics</div>
+<div class="row g-4 mb-4">
+  <!-- Predicted Roles -->
+  <div class="col-lg-7">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title"><i class="fa-solid fa-diagram-project text-warning"></i> Predicted Job Role Distribution</p>
+          <p class="chart-subtitle">ML-predicted roles for all scored candidates</p>
+        </div>
+        <span class="chart-badge badge-yellow">Bar Chart</span>
+      </div>
+      <div class="chart-body">
+        <div class="chart-wrap h-320"><canvas id="jobCategoryChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <!-- Role Pie -->
+  <div class="col-lg-5">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <p class="chart-title"><i class="fa-solid fa-chart-pie text-info"></i> Role Share Breakdown</p>
+          <p class="chart-subtitle">Proportional distribution of predicted job roles</p>
+        </div>
+        <span class="chart-badge badge-blue">Pie Chart</span>
+      </div>
+      <div class="chart-body">
+        <div class="chart-wrap h-320"><canvas id="rolePieChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Helper to get CSS variables dynamically
+function getCSSVar(name, fallback) {
+  const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return val || fallback;
+}
+
+// Global color configuration resolved dynamically
+let primaryColor, textColor, textMutedColor, gridColor, bgSecondary, tooltipBg;
+let PALETTE_MAIN, PALETTE_RED, PALETTE_COOL, PALETTE_STATUS;
+
+function initThemeColors() {
+  primaryColor = getCSSVar('--color-primary', '#dc2626');
+  textColor = getCSSVar('--color-text', '#111111');
+  textMutedColor = getCSSVar('--color-text-muted', '#6b7280');
+  gridColor = getCSSVar('--color-border', '#e5e7eb');
+  bgSecondary = getCSSVar('--color-bg-secondary', '#f9fafb');
+  tooltipBg = getCSSVar('--color-text', '#111111');
+
+  PALETTE_MAIN   = [primaryColor, '#16a34a', '#d97706', '#2563eb', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316', '#059669', '#6b7280'];
+  PALETTE_RED    = [primaryColor, '#ef4444', '#f87171', '#fca5a5', '#fee2e2'];
+  PALETTE_COOL   = [primaryColor, '#2563eb', '#16a34a', '#d97706', '#ef4444'];
+  PALETTE_STATUS = { completed: '#16a34a', pending: '#d97706', failed: '#dc2626', unknown: '#6b7280' };
+}
+
+// ── Chart registry ──────────────────────────────────────────────────────────
+const CHARTS = {};
+function destroyChart(id) { if (CHARTS[id]) { CHARTS[id].destroy(); delete CHARTS[id]; } }
+
+// ── Default options helper ──────────────────────────────────────────────────
+function baseOpts(extra = {}) {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 600, easing: 'easeOutQuart' },
+    plugins: {
+      legend: { display: false },
+      datalabels: { display: false },
+      tooltip: {
+        backgroundColor: tooltipBg,
+        titleColor: getCSSVar('--color-bg', '#ffffff'),
+        bodyColor: textMutedColor,
+        padding: 10,
+        cornerRadius: 8,
+        ...extra.tooltip
+      }
+    },
+    ...extra
+  };
+}
+
+// ── KPI grid renderer ───────────────────────────────────────────────────────
+function renderKPIs(kpi) {
+  const items = [
+    { label:'Candidates',      value: kpi.total_candidates, icon:'fa-solid fa-users',            cls:'indigo'  },
+    { label:'Resumes',         value: kpi.total_resumes,    icon:'fa-solid fa-file-lines',  cls:'cyan'    },
+    { label:'Jobs',            value: kpi.total_jobs,       icon:'fa-solid fa-briefcase',           cls:'amber'   },
+    { label:'Shortlisted',     value: kpi.shortlisted,      icon:'fa-solid fa-trophy',              cls:'emerald' },
+    { label:'Unique Skills',   value: kpi.unique_skills,    icon:'fa-solid fa-tags',                cls:'violet'  },
+    { label:'Avg ATS Score',   value: kpi.avg_ats + '%',    icon:'fa-solid fa-file-circle-check',          cls:'rose'    },
+    { label:'Avg ML Score',    value: kpi.avg_ml + '%',     icon:'fa-solid fa-brain',                    cls:'emerald' },
+    { label:'Avg Total Score', value: kpi.avg_total + '%',  icon:'fa-solid fa-chart-line',           cls:'indigo'  },
+    { label:'Avg Experience',  value: kpi.avg_experience + ' yr', icon:'fa-solid fa-clock',         cls:'amber'   },
+    { label:'Hire Prob Avg',   value: kpi.avg_hire_prob + '%', icon:'fa-solid fa-circle-check',     cls:'cyan'    },
+  ];
+  const grid = document.getElementById('kpiGrid');
+  grid.innerHTML = items.map(i => `
+    <div class="kpi-card ${i.cls}">
+      <i class="${i.icon} kpi-icon"></i>
+      <div class="kpi-value">${i.value}</div>
+      <div class="kpi-label">${i.label}</div>
+    </div>`).join('');
+}
+
+// ── Monthly Trends — Line Chart ─────────────────────────────────────────────
+function renderMonthlyTrends(d) {
+  destroyChart('monthlyTrends');
+  CHARTS.monthlyTrends = new Chart(
+    document.getElementById('monthlyTrendsChart').getContext('2d'), {
+      type: 'line',
+      data: {
+        labels: d.labels,
+        datasets: [
+          {
+            label: 'Resumes Uploaded',
+            data: d.resumes,
+            borderColor: primaryColor,
+            backgroundColor: 'rgba(220, 38, 38, 0.08)',
+            fill: true, tension: 0.4, borderWidth: 2.5,
+            pointBackgroundColor: primaryColor, pointRadius: 4, pointHoverRadius: 6
+          },
+          {
+            label: 'Candidate Profiles',
+            data: d.candidates,
+            borderColor: '#16a34a',
+            backgroundColor: 'rgba(22, 163, 74, 0.07)',
+            fill: true, tension: 0.4, borderWidth: 2.5,
+            pointBackgroundColor: '#16a34a', pointRadius: 4, pointHoverRadius: 6
+          }
+        ]
+      },
+      options: {
+        ...baseOpts(),
+        plugins: {
+          ...baseOpts().plugins,
+          legend: {
+            display: true,
+            position: 'top',
+            labels: { usePointStyle: true, pointStyleWidth: 16, padding: 20, color: textColor, font: { size: 12, weight: '600' } }
+          }
+        },
+        scales: {
+          x: { grid: { color: gridColor }, ticks: { color: textMutedColor, font: { size: 11 } } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textMutedColor, stepSize: 1, font: { size: 11 } } }
+        }
+      }
+    }
+  );
+}
+
+// ── Experience — Doughnut ───────────────────────────────────────────────────
+function renderExperience(d) {
+  destroyChart('experience');
+  document.getElementById('avgExpBadge').textContent = `Avg ${d.avg} yrs`;
+  CHARTS.experience = new Chart(
+    document.getElementById('experienceChart').getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: d.labels,
+        datasets: [{ data: d.values, backgroundColor: PALETTE_RED, borderWidth: 0 }]
+      },
+      options: {
+        ...baseOpts({ cutout: '68%' }),
+        plugins: {
+          ...baseOpts().plugins,
+          legend: { display: true, position: 'bottom', labels: { usePointStyle: true, padding: 14, color: textColor, font: { size: 11 } } }
+        }
+      }
+    }
+  );
+}
+
+// ── Shortlist Ratio — Pie ───────────────────────────────────────────────────
+function renderShortlist(d) {
+  destroyChart('shortlist');
+  CHARTS.shortlist = new Chart(
+    document.getElementById('shortlistChart').getContext('2d'), {
+      type: 'pie',
+      data: {
+        labels: d.labels,
+        datasets: [{ data: d.values, backgroundColor: ['#16a34a', gridColor], borderWidth: 0 }]
+      },
+      options: {
+        ...baseOpts(),
+        plugins: {
+          ...baseOpts().plugins,
+          legend: { display: true, position: 'bottom', labels: { usePointStyle: true, padding: 14, color: textColor, font: { size: 11 } } }
+        }
+      }
+    }
+  );
+}
+
+// ── Hiring Verdict — Doughnut ───────────────────────────────────────────────
+function renderVerdicts(d) {
+  destroyChart('verdicts');
+  const VCOLORS = { 'Strong Hire': '#16a34a', 'Possible Hire': '#d97706', 'Reject': '#dc2626' };
+  const colors = d.labels.map(l => VCOLORS[l] || textMutedColor);
+  CHARTS.verdicts = new Chart(
+    document.getElementById('verdictChart').getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: d.labels,
+        datasets: [{ data: d.values, backgroundColor: colors, borderWidth: 0 }]
+      },
+      options: {
+        ...baseOpts({ cutout: '62%' }),
+        plugins: {
+          ...baseOpts().plugins,
+          legend: { display: true, position: 'bottom', labels: { usePointStyle: true, padding: 10, color: textColor, font: { size: 10 } } }
+        }
+      }
+    }
+  );
+}
+
+// ── Resume Status — Doughnut ────────────────────────────────────────────────
+function renderResumeStatus(d) {
+  destroyChart('resumeStatus');
+  const colors = d.labels.map(l => PALETTE_STATUS[l.toLowerCase()] || textMutedColor);
+  CHARTS.resumeStatus = new Chart(
+    document.getElementById('resumeStatusChart').getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: d.labels,
+        datasets: [{ data: d.values, backgroundColor: colors, borderWidth: 0 }]
+      },
+      options: {
+        ...baseOpts({ cutout: '65%' }),
+        plugins: {
+          ...baseOpts().plugins,
+          legend: { display: true, position: 'bottom', labels: { usePointStyle: true, padding: 12, color: textColor, font: { size: 11 } } }
+        }
+      }
+    }
+  );
+}
+
+// ── Total Score Distribution — Bar ──────────────────────────────────────────
+function renderScoreDist(d) {
+  destroyChart('scoreDist');
+  CHARTS.scoreDist = new Chart(
+    document.getElementById('scoreDistChart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: d.labels,
+        datasets: [{
+          label: 'Candidates',
+          data: d.values,
+          backgroundColor: PALETTE_COOL,
+          borderRadius: 8, borderSkipped: false
+        }]
+      },
+      options: {
+        ...baseOpts(),
+        scales: {
+          x: { grid: { display: false }, ticks: { color: textMutedColor, font: { size: 11 } } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textMutedColor, stepSize: 1, font: { size: 11 } } }
+        }
+      }
+    }
+  );
+}
+
+// ── ATS Score Distribution — Bar ────────────────────────────────────────────
+function renderAtsDist(d) {
+  destroyChart('atsDist');
+  document.getElementById('avgAtsBadge').textContent = `Avg ${d.avg}`;
+  const gradient = ['#fee2e2', '#fca5a5', '#f87171', '#ef4444', '#dc2626'];
+  CHARTS.atsDist = new Chart(
+    document.getElementById('atsDistChart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: d.labels,
+        datasets: [{
+          label: 'Resumes',
+          data: d.values,
+          backgroundColor: gradient,
+          borderRadius: 8, borderSkipped: false
+        }]
+      },
+      options: {
+        ...baseOpts(),
+        scales: {
+          x: { grid: { display: false }, ticks: { color: textMutedColor, font: { size: 11 } } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textMutedColor, stepSize: 1, font: { size: 11 } } }
+        }
+      }
+    }
+  );
+}
+
+// ── ML Score Distribution — Bar ─────────────────────────────────────────────
+function renderMlDist(d) {
+  destroyChart('mlDist');
+  document.getElementById('avgMlBadge').textContent = `Avg ${d.avg}`;
+  const gradient = ['#dcfce7', '#86efac', '#4ade80', '#22c55e', '#16a34a'];
+  CHARTS.mlDist = new Chart(
+    document.getElementById('mlDistChart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: d.labels,
+        datasets: [{
+          label: 'Candidates',
+          data: d.values,
+          backgroundColor: gradient,
+          borderRadius: 8, borderSkipped: false
+        }]
+      },
+      options: {
+        ...baseOpts(),
+        scales: {
+          x: { grid: { display: false }, ticks: { color: textMutedColor, font: { size: 11 } } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textMutedColor, stepSize: 1, font: { size: 11 } } }
+        }
+      }
+    }
+  );
+}
+
+// ── ATS vs ML Grouped Bar ────────────────────────────────────────────────────
+function renderAtsVsMl(ats, ml) {
+  destroyChart('atsVsMl');
+  CHARTS.atsVsMl = new Chart(
+    document.getElementById('atsVsMlChart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: ats.labels,
+        datasets: [
+          { label: 'ATS Score', data: ats.values, backgroundColor: 'rgba(220, 38, 38, 0.75)', borderRadius: 6, borderSkipped: false },
+          { label: 'ML Score',  data: ml.values,  backgroundColor: 'rgba(22, 163, 74, 0.75)', borderRadius: 6, borderSkipped: false }
+        ]
+      },
+      options: {
+        ...baseOpts(),
+        plugins: {
+          ...baseOpts().plugins,
+          legend: { display: true, position: 'top', labels: { usePointStyle: true, padding: 20, color: textColor, font: { size: 12, weight: '600' } } }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: textMutedColor, font: { size: 11 } } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textMutedColor, stepSize: 1, font: { size: 11 } } }
+        }
+      }
+    }
+  );
+}
+
+// ── Top Skills — Horizontal Bar ─────────────────────────────────────────────
+function renderSkills(d) {
+  destroyChart('skills');
+  const bgColors = d.labels.map((_, i) => PALETTE_MAIN[i % PALETTE_MAIN.length]);
+  CHARTS.skills = new Chart(
+    document.getElementById('skillsChart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: d.labels,
+        datasets: [{
+          label: 'Occurrences',
+          data: d.values,
+          backgroundColor: bgColors,
+          borderRadius: 6, borderSkipped: false, barThickness: 22
+        }]
+      },
+      options: {
+        ...baseOpts({ indexAxis: 'y' }),
+        scales: {
+          x: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textMutedColor, stepSize: 1, font: { size: 11 } } },
+          y: { grid: { display: false }, ticks: { color: textColor, font: { size: 12, weight: '600' } } }
+        }
+      }
+    }
+  );
+}
+
+// ── Job Category — Bar ──────────────────────────────────────────────────────
+function renderJobCategory(d) {
+  destroyChart('jobCategory');
+  CHARTS.jobCategory = new Chart(
+    document.getElementById('jobCategoryChart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: d.labels,
+        datasets: [{
+          label: 'Candidates',
+          data: d.values,
+          backgroundColor: PALETTE_MAIN.slice(0, d.labels.length),
+          borderRadius: 8, borderSkipped: false
+        }]
+      },
+      options: {
+        ...baseOpts(),
+        scales: {
+          x: { grid: { display: false }, ticks: { color: textMutedColor, maxRotation: 30, font: { size: 11 } } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textMutedColor, stepSize: 1, font: { size: 11 } } }
+        }
+      }
+    }
+  );
+}
+
+// ── Role Pie ────────────────────────────────────────────────────────────────
+function renderRolePie(d) {
+  destroyChart('rolePie');
+  CHARTS.rolePie = new Chart(
+    document.getElementById('rolePieChart').getContext('2d'), {
+      type: 'pie',
+      data: {
+        labels: d.labels,
+        datasets: [{ data: d.values, backgroundColor: PALETTE_MAIN.slice(0, d.labels.length), borderWidth: 2, borderColor: getCSSVar('--color-surface', '#ffffff') }]
+      },
+      options: {
+        ...baseOpts(),
+        plugins: {
+          ...baseOpts().plugins,
+          legend: { display: true, position: 'bottom', labels: { usePointStyle: true, padding: 12, color: textColor, font: { size: 10 } } }
+        }
+      }
+    }
+  );
+}
+
+// ── Main loader ─────────────────────────────────────────────────────────────
+async function loadAll() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('loading');
+  btn.innerHTML = '<i class="fa-solid fa-rotate"></i> Loading…';
+
+  initThemeColors();
+
+  try {
+    const resp = await fetch("{{ url_for('admin.analytics_data') }}");
+    const data = await resp.json();
+
+    if (!data.success) {
+      alert('Failed to load analytics data: ' + (data.message || 'Unknown error'));
+      return;
+    }
+
+    renderKPIs(data.kpi);
+    renderMonthlyTrends(data.monthly_trends);
+    renderExperience(data.experience);
+    renderShortlist(data.shortlist);
+    renderVerdicts(data.verdicts);
+    renderResumeStatus(data.resume_status);
+    renderScoreDist(data.score_distribution);
+    renderAtsDist(data.ats_distribution);
+    renderMlDist(data.ml_distribution);
+    renderAtsVsMl(data.ats_distribution, data.ml_distribution);
+    renderSkills(data.skills);
+    renderJobCategory(data.job_categories);
+    renderRolePie(data.job_categories);
+
+  } catch (err) {
+    console.error('Analytics load error:', err);
+    alert('Network error loading analytics. Check console for details.');
+  } finally {
+    btn.classList.remove('loading');
+    btn.innerHTML = '<i class="fa-solid fa-rotate"></i> Refresh';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadAll();
+  
+  // Listen for dark/light mode toggle to update chart themes
+  const themeToggle = document.getElementById('themeToggle');
+  if (themeToggle) {
+    themeToggle.addEventListener('click', () => {
+      setTimeout(() => {
+        loadAll();
+      }, 100);
+    });
+  }
+});
+</script>
+{% endblock %}
